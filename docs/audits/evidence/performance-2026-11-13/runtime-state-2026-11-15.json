@@ -1,0 +1,35 @@
+{
+  "scope": "Read-only shop snapshot; not performance After of candidate",
+  "commands": [
+    "docker ps --format names/status",
+    "docker inspect --format Name/State.StartedAt/RestartCount/State.Health.Status bigbike-backend bigbike-web bigbike-admin",
+    "docker exec bigbike-postgres sh -c psql using container POSTGRES_USER/POSTGRES_DB; SELECT version,success FROM flyway_schema_history ORDER BY installed_rank DESC LIMIT1"
+  ],
+  "services": [
+    {
+      "name": "bigbike-backend",
+      "started_at": "2026-11-13T03:37:02.449794641Z",
+      "restart_count": 0,
+      "health": "healthy"
+    },
+    {
+      "name": "bigbike-web",
+      "started_at": "2026-11-13T03:38:01.925794325Z",
+      "restart_count": 0,
+      "health": "healthy"
+    },
+    {
+      "name": "bigbike-admin",
+      "started_at": "2026-11-13T03:38:01.922613016Z",
+      "restart_count": 0,
+      "health": "healthy"
+    }
+  ],
+  "latest_flyway": {
+    "version": "1094",
+    "success": true
+  },
+  "V1095_applied_by_this_task": false,
+  "shared_container_change": false,
+  "shop_data_write": false
+}

@@ -246,6 +246,12 @@ for deletion after 90 days.
 
 `audit_logs.created_at` is the retention timestamp for administrative audit rows; records older
 than 12 calendar months are eligible for the daily batch cleanup.
+An unresolved `REVIEW_AI_ATTEMPT_RESERVED` / REVIEW journal remains required
+idempotency evidence while its review still exists without a durable paid-attempt
+annotation (AI or SKIPPED/AI_UNAVAILABLE). Keep only these unresolved journals past
+the ordinary cutoff. Once the review is deleted or the durable annotation exists,
+normal audit retention applies. Other audit rows and the 12-month cutoff are unchanged;
+no review content or provider payload is retained in this journal.
 
 Evidence:
 
@@ -460,6 +466,8 @@ Không thêm bảng/cột hoặc thay đổi Product DTO. `/google-merchant.xml`
 | `gender` | Từ `genders` nếu có: chỉ Nam → male, chỉ Nữ → female, cả hai → unisex theo từ vựng Google; không thay đổi từ vựng admin |
 
 Nguồn không xuất dữ liệu tài khoản, khách hàng, đơn hàng, cấu hình nội bộ hoặc bí mật. Quy tắc loại hàng, SKU và lỗi nguồn: `GMC_RULE_002`–`005`.
+
+Từ 09/11/2026 theo GMC_RULE_008, ưu tiên ảnh lớn nhất trong cover/gallery riêng biến thể, ưu tiên ảnh gốc không hậu tố thumbnail có hai cạnh ≥800; hàng không có ảnh riêng dùng ảnh/gallery sản phẩm. Không dùng gallery màu khác hoặc gallery sản phẩm chung để thay ảnh riêng màu. Nếu chưa có ảnh đạt ngưỡng, giữ SKU và dùng ảnh tốt nhất có thông tin; không gửi thumbnail bổ sung khi đã có ảnh chính gốc đạt ngưỡng. Metadata không chứng minh bytes hay nội dung đúng; danh sách cần bổ sung được kiểm riêng. Thay thế cách chọn ảnh đầu tiên ≥500 ngày 31/10.
 
 ## Inventory Model
 
@@ -1306,6 +1314,25 @@ Cache denormalized của review **APPROVED**, phục vụ list/detail đọc nha
   - `reviews.moderation_categories` — `jsonb NULL`. Mảng mã loại vi phạm, giá trị hợp lệ `PROFANITY`, `HARASSMENT`, `ADVERTISING`, `SENSITIVE`. Từ 2026-10-03, luôn xét đủ bốn loại và bỏ qua các giá trị công tắc cũ. Ghi chú lịch sử hoặc kết quả đã được nhân viên xử lý vẫn được giữ nguyên; không dùng mảng này để suy ra trạng thái hiện tại. `NULL`/`[]` = không phát hiện gì.
   - `reviews.moderation_reason` — `varchar(500) NULL`. Câu giải thích ngắn bằng tiếng Việt hiển thị cho admin (với `RULE` là từ cấm đã khớp; với `SKIPPED` là mã lý do máy đọc được). **Không bao giờ** được sao chép vào audit (`REVIEW_RULE_011`).
   - `reviews.moderation_checked_at` — `timestamptz NULL`, thời điểm chạy xong. `NULL` = chưa từng chạy. Đặt cùng lúc với 4 cột trên, kể cả khi `SKIPPED`, nên `NULL` phân biệt được rõ "chưa chạy" với "chạy rồi nhưng bỏ qua".
+- Paid AI attempt journal (owner 2026-11-16, REVIEW_RULE_013) uses the existing audit
+  log, independently of review deletion. Reserve once per review in a short committed
+  transaction before provider I/O; serialize the daily check and append across workers
+  using an existing persistent lock. No new counter table, review annotation column or
+  public review response field. Entries contain only safe metadata (review identifier,
+  reservation day/version); never body, author, rating, photos, prompt or provider output.
+  Event `REVIEW_AI_ATTEMPT_RESERVED` has actor SYSTEM, resource type REVIEW and a
+  deterministic resource UUID from UTF-8 `bigbike:review-ai-attempt:v1:<reviewId>`.
+  Its controlled afterData is `{"version":1,"reviewId":42,"reservationDay":"YYYY-MM-DD"}`;
+  preserve this versioned serialization for safe legacy de-duplication without casting
+  unrelated malformed audit text. Duplicate lookup uses action/type/resource UUID;
+  daily counting uses created_at within the Vietnam calendar day. Existing review
+  annotations AI or SKIPPED/AI_UNAVAILABLE without matching journals form a conservative
+  legacy floor, never a reset to zero. Missing/invalid locked daily setting prevents
+  spending. A reservation crossing midnight before dispatch is spent but not sent.
+  Use business-required audit persistence: a journal failure prevents the paid call.
+  Failed/timed-out calls and crashes after reservation do not refund the daily slot.
+  Keep source/verdict/checked_at semantics above unchanged. Retain journals through
+  the existing audit retention; permanent review deletion must not reduce today's count.
 - `reviews.first_approved_at` — `timestamptz NULL` (`V356`), marker bền vững cho email duyệt lần đầu. `V356` backfill row đang `APPROVED`; `V358` đọc audit `REVIEW_STATUS_CHANGED` lịch sử để backfill cả review từng được duyệt rồi đã về `PENDING`/`SPAM`/`TRASH`, trước khi redaction audit. Marker không bị xóa khi review rời `APPROVED`, nên restore rồi duyệt lại không gửi email lần hai.
 
 `review_photo_uploads` (`V357`) là sổ claim ảnh bền vững, tách khỏi JSON hiển thị:
@@ -1727,6 +1754,15 @@ Bản tiếng Anh lưu trên các cột `_en` nullable cùng dòng trong bảng 
 | `seo_description` | `seo_description_en` | `TEXT` |
 
 Fallback: giống `PRODUCT_RULE_002` — mỗi trường nội dung lùi về VI khi EN bị null/blank (`title`, `body`, `seo_title`, `seo_description`). Bài viết không còn cột tóm tắt hoặc tên tác giả; đoạn giới thiệu trên thẻ và mô tả SEO fallback được rút từ đầu `body` ở lớp đọc web theo `ARTICLE_RULE_010`–`011`. Xem `ARTICLE_RULE_001/002/007/010/011`.
+
+**Dọn lịch sử bài viết (forward V1095, chuẩn bị 13/11/2026, chưa áp dụng):**
+`V1091` giữ nguyên lịch sử; `V1095` hoàn tất việc gỡ `excerpt`, `excerpt_en`,
+`authorName`, `authorNameEn` trong JSON hợp lệ của `audit_logs.before_data` và
+`after_data`, ở mọi cấp object/array, chỉ cho `resource_type = CONTENT` và action
+`CONTENT_ARTICLE_*`. Giữ thứ tự mảng, giá trị khác, bản ghi module khác và JSON
+không hợp lệ hoặc không biểu diễn được bằng JSONB (NUL, số vượt miền). Không thay chuỗi văn bản chứa tên khóa. JSON không hợp lệ cần được
+đếm riêng trước triển khai để người vận hành đánh giá; không đoán/sửa bằng regex.
+Đây là hoàn tất quy tắc gỡ trường bài viết đã có, không phải đổi audit của module khác.
 
 **Slug tiếng Anh (`slug_en`, V216):** xem mục **"English URL slug"** bên trên — `slug` tiếng Việt là canonical, `slug_en` là URL tiếng Anh tùy chọn (không sinh redirect).
 
@@ -2174,13 +2210,20 @@ keep `product_variant_pk = NULL` and fall back to product-level restore. Fixed B
 |---|---|---|---|---|---|
 | `cart_items` | `product_variant_pk` | `VARCHAR(64)` | YES | `null` | Varchar snapshot of `product_variants.id` for the line's variant — the cart-side counterpart of `order_line_items.product_variant_pk` (V158) and `cart_items.product_pk` (V74). |
 
-The legacy UUID columns `cart_items.product_id` / `product_variant_id` are `null` for migrated wp-*
-catalog (string PKs), which made cart-checkout skip stock for those lines (see V176 fix box above).
+The legacy UUID columns `cart_items.product_id` / `product_variant_id` are `null` for non-UUID
+catalog keys, including migrated `wp-*` and admin-created `prod_*` / `var_*`, which
+made cart-checkout skip stock for those lines (see V176 fix box above).
 `product_pk` was already stored; `product_variant_pk` adds the variant side so checkout resolves and
 decrements the exact variant. Populated by `CartService.addItem`; cart item dedup, guest-cart merge,
 availability marking, and quantity re-validation all key on `product_pk` / `product_variant_pk` so
 two distinct wp-* products no longer collapse onto one cart line. V176 backfills existing rows from
 the UUID column (exact) and from `product_pk` + `variant_name` (best-effort, only when unambiguous).
+
+Cart responses also use the string snapshots for `productId` / `productVariantId`.
+If a historical row has no string snapshot, preserve its legacy UUID string;
+when neither variant identifier exists, return null rather than inventing a variant.
+No migration is needed for this mapper correction: V74/V176 already provide and
+populate the columns. Existing UUID-only in-memory fixtures remain supported.
 
 ### customers / customer_sessions — social login + remember-me (V129)
 
@@ -2738,3 +2781,17 @@ Hạn tệp video bảy ngày ghi đè hạn tệp ảnh 90 ngày; lịch sử c
 `analysis_json`; không tạo thông báo hoặc gọi API thanh toán. Với ảnh sản phẩm, nhóm và slug lưu
 đệm được đối chiếu catalog; tên hãng ngoài catalog chỉ là quan sát ngắn đã kiểm cấu trúc, không
 phải thông tin về đơn hàng hay cá nhân.
+
+### Local inventory projection — DEV-7 (06/11/2026)
+
+TSV dùng cùng projection item của XML: SKU nguyên vẹn, availability giống XML, price bằng sale_price hợp lệ nếu có, nếu không là price. store_code từ cấu hình server GMC_STORE_CODE. Không quantity theo mô hình boolean hiện hành. Giờ cửa hàng trên web chuyển sang nguồn `lib/content/store-hours.ts` theo STORE_HOURS_RULE_001; các hàng settings cũ giữ tương thích cho backend, không còn quyết định giờ hiển thị web.
+
+### Shop introduction and EN address correction — owner 07/11/2026 (V1094)
+
+`home_content_bottom_html` remains an editable localized HTML setting. `{{store_hours}}` is a supported text placeholder, resolved only for this setting by the web public-settings adapter using `lib/content/store-hours.ts`. The backend public endpoint returns the stored placeholder unchanged; no API field or schema changes. Editors retain the placeholder when editing surrounding prose to keep hours synchronized. V1094 replaces only the known VI/EN shop-hours clauses (including the already-corrected variants) in this key, preserving every other byte of prose. Custom/unrecognized schedules and other keys are untouched.
+
+V1094 updates `contact_address.setting_value_en` only when exactly equal to `79/30/52 Au Co, Ward 14, District 11, Ho Chi Minh City`, to `79/30/52 Au Co, Hoa Binh Ward, Ho Chi Minh City`. It never modifies the VI address or other contact data. No historical migration is changed. The clothing-size static source uses the same placeholder; `getStaticPage` resolves it for `cach-do-size-trang-phuc` only, so fallback/reuse cannot republish stale shop hours.
+
+## Bổ sung GMC đợt 2 (09/11/2026)
+
+GMC_RULE_007–009: bản lưu trang sản phẩm là dữ liệu nội bộ web `{ savedAt, product }`, không phải trường Product API. Tuổi theo lần đọc backend thành công, tách VI/EN, không giữ khi webhook products/product invalidates. Feed ưu tiên ảnh lớn nhất đúng phạm vi màu, ưu tiên hai cạnh ≥800 và URL không thumbnail; thiếu ảnh vẫn giữ SKU và cần báo cáo. Tên cha toàn HOA được chuẩn hóa riêng ở feed, giữ thương hiệu/model. Không có trường GTIN/MPN trong dữ liệu hiện tại; chưa được suy diễn `identifier_exists=no` hoặc brand BIGBIKE. Mapping taxonomy còn chờ duyệt. Admin media PNG opaque >1MB có thể lưu JPEG <500KB theo MEDIA_RULE_006 bổ sung; MIME/extension/checksum/metadata theo bytes đầu ra, không đổi hợp đồng upload nhận PNG hoặc alpha.

@@ -1,0 +1,7 @@
+{
+  "reuse_frontend": true,
+  "anchor_commit": "7ce05befd54a10f2aee36e8f20c52d0dee36863c",
+  "anchor_run_id": 43702380890,
+  "anchor_url": "https://github.com/vominhduc11/bigbike/actions/runs/43702380890",
+  "reason": "same_source_same_gates_both_remote_jobs_passed"
+}

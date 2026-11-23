@@ -1,0 +1,136 @@
+{
+  "canonical_basis": "docs/engineering/TESTING_GUIDE.md API load diagnostics",
+  "problem": "Observed HTTP429 lost if body read then times out or resets; terminal failure handling/stop remained correct.",
+  "before": {
+    "scope": "Tool-unit controlled HTTPConnection response only; no socket, application, load or paid call",
+    "source_sha256": "b2483f11f63af29e5d5debd3bd84540a63ff074a17b1dc52491bb5153bdc14c5",
+    "observed_header_status_in_fixture": 429,
+    "cases": [
+      {
+        "requests": 1,
+        "statuses": {
+          "timeout": 1
+        },
+        "rate_limited_requests": 0,
+        "timeouts": 1,
+        "network_errors": 0,
+        "non_2xx_or_network_error_rate": 1.0,
+        "latency_ms_2xx_only": {
+          "p50": null,
+          "p95": null,
+          "p99": null
+        }
+      },
+      {
+        "requests": 1,
+        "statuses": {
+          "network_error": 1
+        },
+        "rate_limited_requests": 0,
+        "timeouts": 0,
+        "network_errors": 1,
+        "non_2xx_or_network_error_rate": 1.0,
+        "latency_ms_2xx_only": {
+          "p50": null,
+          "p95": null,
+          "p99": null
+        }
+      }
+    ],
+    "before_regression": {
+      "unittest_methods": 1,
+      "subcases": 2,
+      "assertion_failures": 2,
+      "errors": 0
+    }
+  },
+  "after": {
+    "scope": "Tool-unit controlled responses, not application/load/HTTP billing or acceptance; current frozen CI source remains unchanged",
+    "source_sha256": "afe066b0f48ab1b393a29f324da71522b2397927a981ac11fb32f1785330aacf",
+    "verification": {
+      "benchmark_tests": 9,
+      "comparison_tests": 6,
+      "passed": 15,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    "cases": [
+      {
+        "requests": 1,
+        "observed_http_statuses": {
+          "429": 1
+        },
+        "statuses": {
+          "timeout": 1
+        },
+        "rate_limited_requests": 1,
+        "timeouts": 1,
+        "network_errors": 0,
+        "non_2xx_or_network_error_rate": 1.0,
+        "latency_ms_2xx_only": {
+          "p50": null,
+          "p95": null,
+          "p99": null
+        }
+      },
+      {
+        "requests": 1,
+        "observed_http_statuses": {
+          "429": 1
+        },
+        "statuses": {
+          "network_error": 1
+        },
+        "rate_limited_requests": 1,
+        "timeouts": 0,
+        "network_errors": 1,
+        "non_2xx_or_network_error_rate": 1.0,
+        "latency_ms_2xx_only": {
+          "p50": null,
+          "p95": null,
+          "p99": null
+        }
+      },
+      {
+        "requests": 1,
+        "observed_http_statuses": {
+          "200": 1
+        },
+        "statuses": {
+          "timeout": 1
+        },
+        "rate_limited_requests": 0,
+        "timeouts": 1,
+        "network_errors": 0,
+        "non_2xx_or_network_error_rate": 1.0,
+        "latency_ms_2xx_only": {
+          "p50": null,
+          "p95": null,
+          "p99": null
+        }
+      },
+      {
+        "requests": 1,
+        "observed_http_statuses": {
+          "429": 1
+        },
+        "statuses": {
+          "429": 1
+        },
+        "rate_limited_requests": 1,
+        "timeouts": 0,
+        "network_errors": 0,
+        "non_2xx_or_network_error_rate": 1.0,
+        "latency_ms_2xx_only": {
+          "p50": null,
+          "p95": null,
+          "p99": null
+        }
+      }
+    ]
+  },
+  "rollback": "Revert only tool observed-header bookkeeping; app/security/rate limits remain unaffected.",
+  "current_frozen_ci_has_fix": false,
+  "real_load_executed_for_this_fix": false
+}

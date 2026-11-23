@@ -1,0 +1,19 @@
+{
+  "commit": "fd47bf84fae5e82d129c809255ab05606709cd42",
+  "run": 44005539138,
+  "job": 133783832824,
+  "backend": {
+    "backend.json": {
+      "errors": 0,
+      "failures": 0,
+      "nonpassing_cases": [],
+      "passed": 1647,
+      "skipped": 0,
+      "suite_files": 211,
+      "tests": 1647
+    }
+  },
+  "clean_verify_and_package": "success",
+  "required_postgresql_schema_color_nested_migration_AI_quota": "success; workflow enforces journal>=10cases/0skip",
+  "scope": "Fresh remote full regression; no full-system acceptance. Local test-only lifecycle followup is not in fd47."
+}

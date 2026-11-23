@@ -1,0 +1,29 @@
+{
+  "run": 44052639972,
+  "job": 133941644770,
+  "commit": "a565c8d9",
+  "outcome": "failure",
+  "boundary": "success",
+  "web": "success",
+  "admin": "success",
+  "backend": "success",
+  "secret_artifact_guard": "success",
+  "phase": "before functional-and-media",
+  "functional_two_customer": "passed including own checkout, foreign 404, anonymous 401, no-store and isolated carts",
+  "commerce": "passed",
+  "revalidation": "passed",
+  "large_catalog_pagination": "passed",
+  "media_completed": 4,
+  "failed_fixture": "opaque-1600.png",
+  "failed_step": "private original download HTTP 502",
+  "proxy_diagnostics": [
+    "connection_refused",
+    "proxy_header_invalid"
+  ],
+  "causality": "unproven; signatures are from a five minute window",
+  "browser": "not run",
+  "after": "not run",
+  "bundle_gzip_sha256": "fcdfe58ed52fa91a7c2027fba15b2748af2e0f0c3234da823253f3769c377507",
+  "bundle_gzip_bytes": 328101,
+  "production_changes": false
+}

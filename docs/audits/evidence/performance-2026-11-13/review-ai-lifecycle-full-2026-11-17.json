@@ -1,0 +1,15 @@
+{
+  "command": "TZ=UTC MAVEN_OPTS=-Xmx512m JAVA_TOOL_OPTIONS=-Xmx768m ./mvnw -B clean verify -DforkCount=1",
+  "date": "2026-11-17",
+  "tests": 1647,
+  "passed": 1647,
+  "failures": 0,
+  "errors": 0,
+  "skipped": 0,
+  "suite_files": 211,
+  "build": "SUCCESS",
+  "wall_duration": "14:53 min",
+  "test_lifecycle_fix_included": true,
+  "forced_fork_shutdown": false,
+  "scope": "Full root candidate including disposablePG create+DirtiesContext; not yet published. No shop/provider calls."
+}

@@ -1,0 +1,36 @@
+{
+  "run": 44063514667,
+  "job": 133978736534,
+  "commit": "71ffe756",
+  "outcome": "failure",
+  "boundary": "success",
+  "web": "success",
+  "admin": "success",
+  "backend": "success",
+  "secret_guard": "success",
+  "phase": "before browser home",
+  "functional_two_customer": "passed",
+  "commerce": "passed",
+  "media_completed": 13,
+  "navigation_status": 200,
+  "hero_containers": 0,
+  "images": 4,
+  "rate_limited_requests": 10,
+  "response_categories": {
+    "web_fetch_429": 4,
+    "web_image_429": 3,
+    "web_script_429": 2,
+    "web_stylesheet_429": 1,
+    "web_fetch_other_4xx": 1
+  },
+  "page_errors": 1,
+  "resource_errors": 6,
+  "proxy_codes": [
+    "media_download_proxy_duplicate_header"
+  ],
+  "caveat": "proxy log correlation identifies media download route, not particular request outcome or offending header; banner root cause unproven",
+  "after": "not run",
+  "bundle_gzip_sha256": "963c15ab46ff10ab2b527fc219c2623272b310826dc0815d87f13ddde8126721",
+  "bundle_gzip_bytes": 329347,
+  "production_changes": false
+}

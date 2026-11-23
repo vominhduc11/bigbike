@@ -1,0 +1,35 @@
+{
+  "scope": "Real backend/Tomcat on random loopback within isolated Linux network namespace, H2 memory, MinIO mocked, JWT auth and permission path",
+  "requests": 500,
+  "failures": 0,
+  "checked_duplicate_headers": 0,
+  "scheduler": "not proven disabled; namespace has no external network and H2 is isolated",
+  "excluded": [
+    "nginx",
+    "Redis limiter",
+    "real MinIO",
+    "raw wire header validation"
+  ],
+  "limitations": "Not reproduction of CI stack; successful result does not rule out race, storage, proxy or real traffic issue",
+  "harness": "/tmp/bb-media-repro/app/com/bigbike/bigbike_backend/api/MediaRaceProbe.java",
+  "private_log": "/tmp/bb-media-repro/full-app-private.log",
+  "production_changes": false,
+  "local_nginx_extension": {
+    "nginx_version": "1.18.0",
+    "requests": 80,
+    "failures": 0,
+    "sizes_bytes": [
+      1024,
+      65536,
+      524288,
+      2097152
+    ],
+    "requests_per_size": 20,
+    "checked_duplicate_headers": 0,
+    "proxy_error_codes": [],
+    "same_network_isolation": true,
+    "limitations": "local nginx version differs from CI nginx:alpine; mocked MinIO, rate limiter disabled, HTTP client is not raw wire verification",
+    "harness": "/tmp/bb-media-repro/app/com/bigbike/bigbike_backend/api/MediaNginxProbe.java",
+    "private_log": "/tmp/bb-media-repro/full-app-nginx-private.log"
+  }
+}

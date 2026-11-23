@@ -1,0 +1,25 @@
+{
+  "agent": "api_privacy_review",
+  "date": "2026-11-17",
+  "method": "Read-only selected source/canonical/tests review; no runtime, test rerun, shop or external access.",
+  "blocking_findings": [],
+  "canonical_basis": [
+    "docs/engineering/API_CONTRACT.md HTTP Caching",
+    "docs/business/BUSINESS_RULES.md ANALYTICS_RULE_001/004/006/009"
+  ],
+  "checked": [
+    "PublicCacheHeaderFilter public GET allowlist/private no-store",
+    "SecurityConfig admin/customer gate and CSRF",
+    "CartController customer/session scope",
+    "OrderReadService customer owner404",
+    "Private frontend fetch exclusion from ISR",
+    "Meta eventID and deterministic purchase order key; local duplicate guards",
+    "Search query PII redaction and private UI masks"
+  ],
+  "runtime_gaps": [
+    "Two authenticated carts/orders throughHTTP/CDN not proven by current frozenCI; future scenario prepared separately.",
+    "Full role/custom-role breadth.",
+    "LiveGA4/Meta delivery and dedup; CI trackingIDs blank.",
+    "Clarity dashboard URL redaction/masks; CAPI not enabled."
+  ]
+}

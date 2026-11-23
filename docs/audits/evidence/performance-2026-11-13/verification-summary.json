@@ -1,0 +1,77 @@
+{
+  "web": {
+    "tests": 805,
+    "passed": 805,
+    "failures": 0,
+    "skipped": 0,
+    "lint": "passed",
+    "build": "passed"
+  },
+  "admin": {
+    "tests": 1245,
+    "passed": 1245,
+    "failures": 0,
+    "skipped": 0,
+    "lint": "passed",
+    "build": "passed"
+  },
+  "backend": {
+    "tests": 1588,
+    "passed": 1588,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0,
+    "verify_package": "passed",
+    "timezone": "UTC",
+    "homepage_fixture_isolation": "full1588 UTC passed"
+  },
+  "helper_tests": {
+    "python_tests": 44,
+    "python_passed": 44,
+    "node_tests": 6,
+    "node_passed": 6,
+    "native_cache_egress_protocol": "passed owned static helper; not BigBike acceptance"
+  },
+  "boundary_positive_and_deliberate_negative": "passed",
+  "baseline_identity": "three attributed source files; all prior optimizations/correctness repairs identical",
+  "gitleaks_current_source": "0 findings; no ignore/rule changed; not history/PII audit",
+  "remote_CI": {
+    "initial_run": {
+      "id": 43521704761,
+      "conclusion": "failure",
+      "admin_passed": 1242,
+      "admin_failed": 3,
+      "web_passed": 805,
+      "web_build": "passed",
+      "backend_and_stack": "skipped_due_to_failed_regression"
+    },
+    "corrected_run": {
+      "id": 43522719254,
+      "candidate_commit": "543a97d8fb590d87bd657226d2f1e982f54a261c",
+      "status": "in_progress",
+      "admin_passed": 1245,
+      "admin_failed": 0,
+      "admin_build": "passed"
+    },
+    "latest_unpublished_work": "Homepage isolated fixture full1588 UTC passed; cachepreservingbrowser/runtimewebrevalidation/sourceboundresume prepared; remote realstack pending",
+    "integrated_run": {
+      "id": 43670539154,
+      "candidate_commit": "f85d92a682238f3af17361b608219be995ca1257",
+      "frontends": "both passed; source-bound reuse anchor",
+      "backend": "1586passed;2Homepagefixture fail;0skip/error",
+      "isolated_stack": "skipped by required gate"
+    }
+  },
+  "full_system_performance_acceptance": false,
+  "production_deployed": false,
+  "V1095_applied_to_shop": false,
+  "performance_claims": "Only synthetic computational sort and offline image-variant component medians/counts; no new API/CWV/INP/transfer/capacity claim",
+  "backend_before_commerce": {
+    "tests": 1580,
+    "passed": 1580,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0,
+    "verify_package": "passed"
+  }
+}

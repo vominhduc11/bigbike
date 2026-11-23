@@ -1,0 +1,45 @@
+{
+  "canonical_basis": [
+    "docs/engineering/API_CONTRACT.md Customer orders + HTTP Caching",
+    "docs/business/BUSINESS_RULES.md ORDER_RULE_001/002",
+    "docs/engineering/TESTING_GUIDE.md isolated functional fixture"
+  ],
+  "scope": "Future real CI scenario; helper doubles validate guard assertions only, no application mocks.",
+  "helper_tests": {
+    "tests": 9,
+    "passed": 9,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  "coverage_prepared": [
+    "Dedicated owned CI origin and synthetic two-product guard before writes.",
+    "Two normal registered customer cookies/CSRF with distinct carts, products and quantities.",
+    "Normal COD checkout and own order detail/list.",
+    "Other customer404/emptylist/cart unchanged; signedout401.",
+    "No-store on private success and rejection; fixed boolean/count output.",
+    "12.1 second pacing before authenticated checkout to respect shared checkout limit."
+  ],
+  "negative_controls": [
+    "Foreign detail returns200",
+    "Foreign rejection includesdata",
+    "Authenticated cart contents cross sessions",
+    "Order list crosses customers",
+    "Private response lacks no-store",
+    "Signedout detail returns200"
+  ],
+  "runtime_executed": false,
+  "current_frozen_ci_has_checks": false,
+  "source_identity": [
+    {
+      "file": "scripts/performance/stack_checks.py",
+      "sha256": "64c7303de0aa606263f88de1ddecef2308312a1da3ba7d5d87a4525fd1b253cf"
+    },
+    {
+      "file": "scripts/performance/test_private_account_guard.py",
+      "sha256": "1a887aa37ff2815bbd75885561d193ae7650572169a12b63b2c38c7d79b45442"
+    }
+  ],
+  "no_shop_access": true,
+  "no_external_service_calls": true
+}

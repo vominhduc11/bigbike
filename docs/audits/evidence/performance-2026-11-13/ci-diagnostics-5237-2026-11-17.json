@@ -1,0 +1,32 @@
+{
+  "run": 44058004783,
+  "job": 133959559503,
+  "commit": "5237e56c",
+  "outcome": "failure",
+  "boundary": "success",
+  "web": "success",
+  "admin": "success",
+  "backend": "success",
+  "secret_guard": "success",
+  "phase": "before functional-and-media",
+  "two_customer_functional": "passed",
+  "commerce": "passed",
+  "media_completed": 3,
+  "failed_fixture": "clip.mp4",
+  "failed_step": "private original download HTTP 502",
+  "proxy_codes": [
+    "proxy_invalid_header",
+    "proxy_duplicate_header"
+  ],
+  "backend_codes": [
+    "async_response_unusable",
+    "stream_closed",
+    "http_message_conversion"
+  ],
+  "caveat": "codes collected in five minute window; request correlation and cause unproven",
+  "browser": "not run",
+  "after": "not run",
+  "bundle_gzip_sha256": "0ad9cbae9a53e3f06b64156a9d368786e22696d085fce161fb17964f15122ec7",
+  "bundle_gzip_bytes": 328109,
+  "production_changes": false
+}
