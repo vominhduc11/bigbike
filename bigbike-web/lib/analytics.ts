@@ -35,7 +35,7 @@ export const GA_CURRENCY = "VND";
  * fee is settled with the customer off-platform. A fixed tier records the delivery step without
  * inventing a carrier or payment choice.
  */
-export const GA_SHIPPING_TIER = "Miễn phí";
+export const GA_SHIPPING_TIER = "Giao hàng tiêu chuẩn";
 export const GA_PAYMENT_TYPE = "COD";
 
 const GA4_CLIENT_ID_PATTERN = /^\d+\.\d+$/;
@@ -435,29 +435,32 @@ export function trackRemoveFromCart(item: CartItem): void {
   });
 }
 
+function cartMerchandiseValue(cart: Cart): number {
+  return toVndAmount(Math.max(0, cart.totals.subtotalAmount - cart.totals.discountAmount));
+}
+
 export function trackViewCart(cart: Cart): void {
   sendEvent("view_cart", {
     currency: cart.currency ?? GA_CURRENCY,
-    value: toVndAmount(cart.totals.totalAmount),
+    value: cartMerchandiseValue(cart),
     items: toGa4ItemsFromCart(cart.items),
   });
 }
 
 export function trackBeginCheckout(cart: Cart): void {
   const items = toGa4ItemsFromCart(cart.items);
-  const value = toVndAmount(cart.totals.totalAmount);
   sendEvent("begin_checkout", {
     currency: cart.currency ?? GA_CURRENCY,
-    value,
+    value: cartMerchandiseValue(cart),
     items,
   });
-  sendMetaEvent("InitiateCheckout", metaCommercePayload(items, value));
+  sendMetaEvent("InitiateCheckout", metaCommercePayload(items, toVndAmount(cart.totals.totalAmount)));
 }
 
 export function trackAddShippingInfo(cart: Cart): void {
   sendEvent("add_shipping_info", {
     currency: cart.currency ?? GA_CURRENCY,
-    value: toVndAmount(cart.totals.totalAmount),
+    value: cartMerchandiseValue(cart),
     shipping_tier: GA_SHIPPING_TIER,
     items: toGa4ItemsFromCart(cart.items),
   });
@@ -466,14 +469,13 @@ export function trackAddShippingInfo(cart: Cart): void {
 /** COD is the only new-order payment method. This records confirmation, not a method choice UI. */
 export function trackAddPaymentInfo(cart: Cart): void {
   const items = toGa4ItemsFromCart(cart.items);
-  const value = toVndAmount(cart.totals.totalAmount);
   sendEvent("add_payment_info", {
     currency: cart.currency ?? GA_CURRENCY,
-    value,
+    value: cartMerchandiseValue(cart),
     payment_type: GA_PAYMENT_TYPE,
     items,
   });
-  sendMetaEvent("AddPaymentInfo", metaCommercePayload(items, value));
+  sendMetaEvent("AddPaymentInfo", metaCommercePayload(items, toVndAmount(cart.totals.totalAmount)));
 }
 
 /**
@@ -482,16 +484,23 @@ export function trackAddPaymentInfo(cart: Cart): void {
  */
 export function trackPurchase(order: OrderDetail): void {
   const items = toGa4ItemsFromOrder(order.lineItems);
-  const value = toVndAmount(order.totalAmount);
+  const merchandiseValue = Math.max(
+    0,
+    order.totalAmount - (order.shippingAmount ?? 0) - (order.taxAmount ?? 0) - (order.feeAmount ?? 0),
+  );
   sendEvent("purchase", {
     transaction_id: order.orderNumber,
     currency: order.currency ?? GA_CURRENCY,
-    value,
+    value: toVndAmount(merchandiseValue),
     shipping: toVndAmount(order.shippingAmount),
     tax: toVndAmount(order.taxAmount),
     items,
   });
-  sendMetaEvent("Purchase", metaCommercePayload(items, value), `purchase_${order.orderNumber}`);
+  sendMetaEvent(
+    "Purchase",
+    metaCommercePayload(items, toVndAmount(order.totalAmount)),
+    `purchase_${order.orderNumber}`,
+  );
 }
 
 export type ContactChannel = "phone" | "zalo" | "messenger";

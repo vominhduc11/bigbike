@@ -31,18 +31,18 @@ const cart = {
   totals: {
     subtotalAmount: 6100000,
     discountAmount: 0,
-    shippingAmount: 0,
-    totalAmount: 6100000,
+    shippingAmount: 30000,
+    totalAmount: 6130000,
   },
 } as Cart;
 
 describe("CheckoutSummary", () => {
-  it("hiển thị sản phẩm và tổng tiền", () => {
+  it("hiển thị sản phẩm, phí vận chuyển và tổng tiền", () => {
     render(
       <CheckoutSummary
         cart={cart}
         cartSubtotal={6100000}
-        grandTotal={6100000}
+        grandTotal={6130000}
         submitting={false}
         cartLoading={false}
         contactAddress="Địa chỉ từ cài đặt"
@@ -50,6 +50,8 @@ describe("CheckoutSummary", () => {
     );
     expect(screen.getByText("Mũ bảo hiểm AGV K1S")).toBeInTheDocument();
     expect(screen.getAllByText("6.100.000 đ").length).toBeGreaterThan(0);
+    expect(screen.getByText("30.000 đ")).toBeInTheDocument();
+    expect(screen.getByText("6.130.000 đ")).toBeInTheDocument();
     expect(screen.getByText("Địa chỉ từ cài đặt")).toBeInTheDocument();
   });
 

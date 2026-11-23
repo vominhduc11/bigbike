@@ -11222,17 +11222,40 @@
             "type": "string",
             "example": "ACTIVE"
           },
+          "currency": {
+            "type": "string",
+            "example": "VND"
+          },
           "items": {
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/CartItemResponse"
             }
           },
-          "subtotal": {
+          "totals": {
+            "$ref": "#/components/schemas/CartTotalsResponse"
+          }
+        }
+      },
+      "CartTotalsResponse": {
+        "type": "object",
+        "properties": {
+          "subtotalAmount": {
             "type": "number"
           },
-          "itemCount": {
-            "type": "integer"
+          "discountAmount": {
+            "type": "number"
+          },
+          "shippingAmount": {
+            "type": "number",
+            "description": "Fixed at 30000 VND for nonempty carts and 0 for empty carts."
+          },
+          "feeAmount": {
+            "type": "number"
+          },
+          "totalAmount": {
+            "type": "number",
+            "description": "Includes the shipping fee."
           }
         }
       },
@@ -11932,8 +11955,14 @@
           "status": {
             "type": "string"
           },
+          "shippingAmount": {
+            "type": "number",
+            "description": "Fixed shipping fee for newly placed orders. Retries of past orders return the original saved fee.",
+            "example": 30000
+          },
           "totalAmount": {
-            "type": "number"
+            "type": "number",
+            "description": "Includes the shipping fee."
           }
         }
       },

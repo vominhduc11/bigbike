@@ -47,6 +47,8 @@ class Ga4RefundOutboxServiceTest {
     @Test
     void storesOneStableSanitizedFullRefundForRegisteredCustomer() throws Exception {
         OrderEntity order = order();
+        order.setTotalAmount(new BigDecimal("1580000.00"));
+        order.setShippingAmount(new BigDecimal("30000.00"));
         OrderLineItemEntity line = lineItem(order);
         CustomerEntity customer = new CustomerEntity();
         customer.setId(order.getCustomerId());
@@ -72,6 +74,7 @@ class Ga4RefundOutboxServiceTest {
         assertThat(refund.path("params").path("transaction_id").asText())
                 .isEqualTo("BB-ANALYTICS-1");
         assertThat(refund.path("params").path("value").asLong()).isEqualTo(1_550_000L);
+        assertThat(refund.path("params").path("shipping").asLong()).isEqualTo(30_000L);
         assertThat(refund.path("params").path("items").get(0).path("item_id").asText())
                 .isEqualTo("HELMET-M");
         assertThat(refund.path("params").path("items").get(0).path("quantity").asInt())

@@ -63,9 +63,9 @@ function cartWith(quantity = 1, available = true): Cart {
     totals: {
       subtotalAmount: quantity * 100000,
       discountAmount: 0,
-      shippingAmount: 0,
+      shippingAmount: 30000,
       feeAmount: 0,
-      totalAmount: quantity * 100000,
+      totalAmount: quantity * 100000 + 30000,
     },
   };
 }
@@ -154,7 +154,8 @@ describe("Mobile cart quick view", () => {
     );
     const { client } = setup();
     await openCart();
-    expect(screen.getByText("Miễn phí vận chuyển toàn quốc")).toBeVisible();
+    expect(screen.getByText("Phí vận chuyển")).toBeVisible();
+    expect(screen.getByText("30.000 đ")).toBeVisible();
     expect(screen.queryByText("INTERNAL-SKU")).not.toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Tiếp tục đặt hàng" })).toHaveAttribute(
       "href",
@@ -167,7 +168,9 @@ describe("Mobile cart quick view", () => {
     await waitFor(() => expect(updateCartItem).toHaveBeenCalledTimes(1));
     await act(async () => resolveUpdate(cartWith(2)));
     expect(client.getQueryData<Cart>(queryKeys.cart())?.items[0].quantity).toBe(2);
-    expect(screen.getAllByText("200.000 đ")).toHaveLength(2);
+    expect(screen.getByText("200.000 đ")).toBeVisible();
+    expect(screen.getByText("230.000 đ")).toBeVisible();
+    expect(screen.getByText("30.000 đ")).toBeVisible();
     fireEvent.click(screen.getByRole("button", { name: "Đóng" }));
     await waitFor(() => expect(screen.getByRole("button", { name: "Mở giỏ" })).toHaveFocus());
     expect(document.body.style.overflow).toBe("");
@@ -180,7 +183,8 @@ describe("Mobile cart quick view", () => {
     fireEvent.click(screen.getByRole("button", { name: "Tăng số lượng Áo giáp thử nghiệm" }));
     await screen.findByRole("alert");
     expect(screen.getByRole("heading", { name: "Áo giáp thử nghiệm" })).toBeVisible();
-    expect(screen.getAllByText("100.000 đ")).toHaveLength(2);
+    expect(screen.getByText("100.000 đ")).toBeVisible();
+    expect(screen.getByText("130.000 đ")).toBeVisible();
     expect(screen.queryByText(/PRIVATE SQL/)).not.toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Tiếp tục đặt hàng" })).toBeDisabled();
     fireEvent.click(screen.getByRole("button", { name: "Thử lại" }));

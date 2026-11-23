@@ -2040,7 +2040,7 @@ export function ProductDetailScreen({
                       })}
                       description={t('products.detail.trustBadges.hint', {
                         defaultValue:
-                          'Các nhãn ngắn hiển thị NGAY TRÊN tên sản phẩm (vd "Chính hãng", "BH 2 năm", "Freeship"). Để trống → web ẩn dải. Mỗi sản phẩm tự nhập riêng.',
+                          'Các nhãn ngắn hiển thị ngay trên tên sản phẩm (ví dụ: "Chính hãng", "Bảo hành 2 năm", "Giao hàng toàn quốc"). Để trống, website sẽ ẩn dải nhãn này. Mỗi sản phẩm tự nhập riêng.',
                       })}
                       badge={
                         <div className="flex items-center gap-2">

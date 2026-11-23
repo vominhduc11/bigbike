@@ -44,18 +44,10 @@ export function CartSummary({
             </div>
           )}
 
-          {cart.totals.shippingAmount > 0 ? (
-            <div className="flex justify-between gap-4 border-b border-border py-4">
-              <span>{t("shipping")}</span>
-              <strong>{formatVnd(cart.totals.shippingAmount)}</strong>
-            </div>
-          ) : (
-            <div className="border-b border-border py-4">
-              <p className="m-0 text-a5-meta italic leading-snug text-muted-foreground">
-                {t("shippingPending")}
-              </p>
-            </div>
-          )}
+          <div className="flex justify-between gap-4 border-b border-border py-4">
+            <span>{t("shipping")}</span>
+            <strong>{formatVnd(cart.totals.shippingAmount)}</strong>
+          </div>
 
           <div className="flex flex-wrap items-baseline justify-between gap-4 py-6">
             <strong className="font-body text-a3-section">{t("total")}</strong>

@@ -236,19 +236,19 @@ class Phase1FCheckoutApiTest {
                 .andExpect(jsonPath("$.data.status").value("PENDING"));
     }
 
-    // ── Online orders carry no shipping fee (owner decision 2026-06-23) ────────
+    // ── Fixed shipping fee on online orders ─────────────────────────────────────
 
     @Test
     void checkout_createsOrder_withoutShippingMethod() throws Exception {
         GuestSession session = newGuestSessionWithItem(3000000);
-        // Shipping method choice removed — checkout succeeds with no shippingMethodId and zero shipping.
+        // Checkout applies the fee without a shipping method selection.
         mockMvc.perform(post("/api/v1/checkout")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"paymentMethod\":\"COD\",\"billingAddress\":" + VALID_BILLING + "}")
                         .cookie(session.cookies).header("X-CSRF-Token", session.csrf))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.data.orderNumber").isString())
-                .andExpect(jsonPath("$.data.shippingAmount").value(0.00));
+                .andExpect(jsonPath("$.data.shippingAmount").value(30000.00));
     }
 
     // ── Guest checkout happy paths (5) ────────────────────────────────────────
@@ -359,10 +359,10 @@ class Phase1FCheckoutApiTest {
                         .content("{\"paymentMethod\":\"COD\",\"billingAddress\":" + VALID_BILLING + "}")
                         .cookie(session.cookies).header("X-CSRF-Token", session.csrf))
                 .andExpect(status().isOk())
-                // COD cost=0, so total = subtotal = 6,000,000
+                // The shipping fee is charged once for both units.
                 .andExpect(jsonPath("$.data.subtotalAmount").value(6000000.00))
-                .andExpect(jsonPath("$.data.totalAmount").value(6000000.00))
-                .andExpect(jsonPath("$.data.shippingAmount").value(0.00));
+                .andExpect(jsonPath("$.data.totalAmount").value(6030000.00))
+                .andExpect(jsonPath("$.data.shippingAmount").value(30000.00));
     }
 
     @Test
@@ -716,7 +716,7 @@ class Phase1FCheckoutApiTest {
     }
 
     @Test
-    void checkout_orderHasZeroShipping_andTotalEqualsSubtotal() throws Exception {
+    void checkout_persistsFixedShippingInOrderTotal() throws Exception {
         GuestSession session = newGuestSessionWithItem(3000000);
 
         MvcResult result = mockMvc.perform(post("/api/v1/checkout")
@@ -728,8 +728,10 @@ class Phase1FCheckoutApiTest {
 
         String orderNumber = extractJsonValue(result.getResponse().getContentAsString(), "orderNumber");
         var order = orderRepo.findByOrderNumber(orderNumber).orElseThrow();
-        assertThat(order.getShippingAmount()).isEqualByComparingTo(java.math.BigDecimal.ZERO);
-        assertThat(order.getTotalAmount()).isEqualByComparingTo(order.getSubtotalAmount());
+        assertThat(order.getShippingAmount()).isEqualByComparingTo("30000");
+        assertThat(order.getTotalAmount()).isEqualByComparingTo("3030000");
+        assertThat(paymentRepo.findByOrderId(order.getId())).singleElement()
+                .satisfies(payment -> assertThat(payment.getAmount()).isEqualByComparingTo("3030000"));
     }
 
     @Test
@@ -758,12 +760,12 @@ class Phase1FCheckoutApiTest {
                 .andExpect(jsonPath("$.data.status").value("ACTIVE"))
                 .andExpect(jsonPath("$.data.items[0].unitPrice").value(1200000))
                 .andExpect(jsonPath("$.data.items[0].lineTotal").value(2400000))
-                .andExpect(jsonPath("$.data.totals.totalAmount").value(2400000));
+                .andExpect(jsonPath("$.data.totals.totalAmount").value(2430000));
 
         MvcResult retried = mockMvc.perform(post("/api/v1/checkout").contentType(MediaType.APPLICATION_JSON).content(payload)
                         .header("Idempotency-Key", key).cookie(session.cookies).header("X-CSRF-Token", session.csrf))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.data.totalAmount").value(2400000))
+                .andExpect(jsonPath("$.data.totalAmount").value(2430000))
                 .andReturn();
         mockMvc.perform(post("/api/v1/checkout").contentType(MediaType.APPLICATION_JSON).content(payload)
                         .header("Idempotency-Key", key).cookie(session.cookies).header("X-CSRF-Token", session.csrf))
@@ -806,10 +808,10 @@ class Phase1FCheckoutApiTest {
         mockMvc.perform(get("/api/v1/cart").cookie(session.cookies))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.data.items[0].unitPrice").value(1200000))
-                .andExpect(jsonPath("$.data.totals.totalAmount").value(1200000));
+                .andExpect(jsonPath("$.data.totals.totalAmount").value(1230000));
         mockMvc.perform(post("/api/v1/checkout").contentType(MediaType.APPLICATION_JSON).content(payload)
                         .cookie(session.cookies).header("X-CSRF-Token", session.csrf))
-                .andExpect(status().isOk()).andExpect(jsonPath("$.data.totalAmount").value(1200000));
+                .andExpect(status().isOk()).andExpect(jsonPath("$.data.totalAmount").value(1230000));
     }
 
     @Test
@@ -824,7 +826,7 @@ class Phase1FCheckoutApiTest {
                         .content("{\"paymentMethod\":\"COD\",\"billingAddress\":" + VALID_BILLING + "}")
                         .cookie(session.cookies).header("X-CSRF-Token", session.csrf))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.data.totalAmount").value(1400000))
+                .andExpect(jsonPath("$.data.totalAmount").value(1430000))
                 .andExpect(jsonPath("$.data.priceChanges[0].newPrice").value(700000)).andReturn();
         var line = lineItemRepo.findByOrderId(UUID.fromString(extractJsonValue(result.getResponse().getContentAsString(), "id"))).get(0);
         assertThat(line.getUnitPrice()).isEqualByComparingTo("700000");
@@ -860,7 +862,7 @@ class Phase1FCheckoutApiTest {
         assertThat(persisted.stream().filter(item -> increased.getId().equals(item.getProductPk())).findFirst().orElseThrow().getUnitPrice())
                 .isEqualByComparingTo("1000000");
         mockMvc.perform(get("/api/v1/cart").cookie(session.cookies))
-                .andExpect(status().isOk()).andExpect(jsonPath("$.data.totals.totalAmount").value(3000000));
+                .andExpect(status().isOk()).andExpect(jsonPath("$.data.totals.totalAmount").value(3030000));
     }
 
     private void assertDiscontinuedPurchaseGate(boolean withVariant) throws Exception {
@@ -904,7 +906,7 @@ class Phase1FCheckoutApiTest {
         mockMvc.perform(post("/api/v1/checkout").contentType(MediaType.APPLICATION_JSON)
                         .content("{\"paymentMethod\":\"COD\",\"billingAddress\":" + VALID_BILLING + "}")
                         .cookie(session.cookies).header("X-CSRF-Token", session.csrf))
-                .andExpect(status().isOk()).andExpect(jsonPath("$.data.totalAmount").value(1500000));
+                .andExpect(status().isOk()).andExpect(jsonPath("$.data.totalAmount").value(1530000));
     }
 
     // ── helpers ───────────────────────────────────────────────────────────────

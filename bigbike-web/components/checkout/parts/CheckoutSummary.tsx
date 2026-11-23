@@ -62,7 +62,7 @@ export function CheckoutSummary({
 
         <div className="flex justify-between gap-4 border-b border-border py-3">
           <span>{t("summaryShipping")}</span>
-          <span className="text-state-success-text font-bold uppercase">{t("shippingFree")}</span>
+          <span className="font-semibold">{formatVnd(cart.totals.shippingAmount)}</span>
         </div>
 
         <div className="flex items-baseline justify-between gap-4 py-5">

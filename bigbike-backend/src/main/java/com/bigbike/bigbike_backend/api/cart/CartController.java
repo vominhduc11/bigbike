@@ -11,6 +11,7 @@ import com.bigbike.bigbike_backend.domain.customer.CustomerPrincipal;
 import com.bigbike.bigbike_backend.mapper.CartMapper;
 import com.bigbike.bigbike_backend.persistence.entity.commerce.cart.CartEntity;
 import com.bigbike.bigbike_backend.persistence.entity.commerce.cart.CartItemEntity;
+import com.bigbike.bigbike_backend.service.cart.CartCalculator;
 import com.bigbike.bigbike_backend.service.cart.CartService;
 import com.bigbike.bigbike_backend.service.catalog.ProductAnalyticsResolver;
 import jakarta.servlet.http.HttpServletRequest;
@@ -39,6 +40,7 @@ public class CartController {
     private static final String CSRF_COOKIE = CustomerAuthCookies.COOKIE_CSRF;
 
     private final CartService cartService;
+    private final CartCalculator cartCalculator;
     private final ApiResponseFactory apiResponseFactory;
     private final CartMapper cartMapper;
     private final ProductAnalyticsResolver analyticsResolver;
@@ -148,6 +150,8 @@ public class CartController {
     // ── mapping helpers ───────────────────────────────────────────────────────
 
     private CartResponse toCartResponse(CartEntity cart, List<CartItemEntity> items) {
+        // Derive totals from the same item snapshots returned to the customer, including old active carts.
+        cartCalculator.recalculateCart(cart, items);
         return cartMapper.toResponse(cart, items, cartService.findUnavailableItemIds(items),
                 analyticsResolver.forCartItems(items));
     }

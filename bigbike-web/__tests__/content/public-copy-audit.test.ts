@@ -65,13 +65,15 @@ describe("public copy audit", () => {
     expect(page.bodyEn ?? "").toBe("");
   });
 
-  it("publishes exactly seven SEO policies in the supplied order with verbatim Vietnamese copy", () => {
+  it("publishes the seven SEO policies with the approved flat shipping update", () => {
     const publication = fs.readFileSync(
       path.join(repoRoot, "../docs/business/POLICY_PUBLICATION_2026-10-02.md"),
       "utf8",
     );
     const sections = Array.from(
-      publication.matchAll(/## ([^\n]+)\n\nSlug: `([^`]+)`\n\n```text\n([\s\S]*?)\n```/g),
+      publication
+        .replace(/\r\n/g, "\n")
+        .matchAll(/## ([^\n]+)\n\nSlug: `([^`]+)`\n\n```text\n([\s\S]*?)\n```/g),
     );
     expect(sections).toHaveLength(7);
     expect(getPolicyLinks("vi").map(({ label }) => label)).toEqual(
@@ -83,7 +85,27 @@ describe("public copy audit", () => {
       const rendered = document.createElement("div");
       // Separate HTML elements before decoding entities to retain table/paragraph boundaries.
       rendered.innerHTML = page.body.replace(/<[^>]+>/g, " ");
-      const expected = copy.replace(/^\* /gm, "");
+      let expected = copy.replace(/^\* /gm, "");
+      if (slug === "chinh-sach-gia") {
+        expected = expected
+          .replace(
+            /Phí này sẽ được tính toán[^\n]+/,
+            "Phí vận chuyển cố định 30.000 đồng mỗi đơn đặt trên website và được hiển thị tại bước đặt hàng.",
+          )
+          .replace(
+            /Ngoài VAT và phí vận chuyển[^\n]+\nNếu có chi phí đặc biệt[^\n]+/,
+            "Website không thu thêm phí đóng gói hoặc phí xử lý đơn hàng.",
+          );
+        expect(page.bodyEn).toContain("VND 30,000 per order");
+      }
+      if (slug === "chinh-sach-doi-tra-hang") {
+        expected = expected.replace(
+          /Riêng khách tỉnh có nhu cầu mua số lượng lớn[^\n]+/,
+          "Đơn đặt trên website có phí vận chuyển cố định 30.000 đồng mỗi đơn. Phí được hiển thị trước khi khách xác nhận đặt hàng.\n" +
+            "Với đơn số lượng lớn hoặc bán sỉ thu xếp ngoài website, phí giao hàng theo mức của đơn vị vận chuyển hoặc theo thỏa thuận. BigBike thông báo mức phí trước khi khách xác nhận.",
+        );
+        expect(page.bodyEn).toContain("VND 30,000 per order");
+      }
       expect(normalize(rendered.textContent ?? ""), title).toBe(normalize(expected));
       expect(page.titleEn, title).toBeTruthy();
       expect(page.bodyEn?.length, title).toBeGreaterThan(300);

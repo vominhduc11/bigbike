@@ -227,7 +227,6 @@
       "showLess": "Show less"
     },
     "reviewCount": "{count, plural, =0 {No reviews yet} one {# review} other {# reviews}}",
-    "freeShipping": "Free shipping in the city",
     "stockState": {
       "IN_STOCK": "In stock",
       "OUT_OF_STOCK": "Out of stock",
@@ -252,7 +251,6 @@
     "discontinuedTrustCod": "COD",
     "discontinuedTrustGenuine": "Genuine products",
     "discontinuedTrustWarranty": "Warranty",
-    "discontinuedTrustFreeShipping": "Free shipping",
     "loadFailed": "Failed to load product details.",
     "featuredSpecsTitle": "Featured statistics",
     "tabs": {
@@ -661,7 +659,6 @@
     "summaryDiscount": "Discount:",
     "summaryTotal": "Total:",
     "summaryShipping": "Shipping:",
-    "shippingFree": "Free",
     "summaryShippingInfo": "Shipping details",
     "summaryPaymentInfo": "Payment method",
     "edit": "Edit",
@@ -1255,7 +1252,6 @@
     "subtotal": "Subtotal",
     "discount": "Discount",
     "shipping": "Shipping fee",
-    "shippingPending": "Free shipping nationwide",
     "total": "Total",
     "loadFailed": "Could not load the cart.",
     "updateFailed": "Could not update the cart. Please try again.",

@@ -100,9 +100,9 @@ function cart(overrides: Partial<Cart> = {}): Cart {
     totals: {
       subtotalAmount: 5000000,
       discountAmount: 0,
-      shippingAmount: 0,
+      shippingAmount: 30000,
       feeAmount: 0,
-      totalAmount: 5000000,
+      totalAmount: 5030000,
     },
     ...overrides,
   };
@@ -135,10 +135,10 @@ function order(overrides: Partial<OrderDetail> = {}): OrderDetail {
     currency: "VND",
     subtotalAmount: 5000000,
     discountAmount: 0,
-    shippingAmount: 0,
+    shippingAmount: 30000,
     feeAmount: 0,
     taxAmount: 0,
-    totalAmount: 5000000,
+    totalAmount: 5030000,
     paidAmount: 0,
     placedAt: "2026-09-06T00:00:00Z",
     lineItems: [orderLine()],
@@ -360,7 +360,7 @@ describe("events", () => {
     expect(purchasePayload).toMatchObject({
       content_ids: ["AGV-K6-RED-L"],
       currency: "VND",
-      value: 5000000,
+      value: 5030000,
       contents: [{ id: "AGV-K6-RED-L", quantity: 2, item_price: 2500000 }],
     });
     expect(purchaseOptions).toEqual({ eventID: "purchase_BB2609060001" });
@@ -455,6 +455,7 @@ describe("events", () => {
     const [name, params] = sentEvents()[0];
     expect(name).toBe("add_shipping_info");
     expect(params.shipping_tier).toBe(GA_SHIPPING_TIER);
+    expect(params.value).toBe(5000000);
     expect(params.currency).toBe("VND");
   });
 
@@ -473,6 +474,7 @@ describe("events", () => {
     expect(name).toBe("purchase");
     expect(params.transaction_id).toBe("BB2609060001");
     expect(params.value).toBe(5000000);
+    expect(params.shipping).toBe(30000);
     expect(params.currency).toBe("VND");
   });
 

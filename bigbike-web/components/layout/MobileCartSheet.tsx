@@ -266,7 +266,10 @@ export function MobileCartSheet() {
             </div>
             <p className="mb-3 mt-1 flex items-center gap-2 font-body text-a5-meta text-[var(--bb-text-inverse-secondary)]">
               <Truck size={16} className="shrink-0" aria-hidden />
-              {tCart("shippingPending")}
+              <span>{tCart("shipping")}</span>
+              <span className="ml-auto whitespace-nowrap tabular-nums">
+                {formatVnd(cart?.totals.shippingAmount ?? 0)}
+              </span>
             </p>
             {unavailable ? (
               <p className="mb-3 mt-0 text-a4-content text-brand-on-dark" role="alert">

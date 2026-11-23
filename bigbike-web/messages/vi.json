@@ -227,7 +227,6 @@
       "showLess": "Thu gọn"
     },
     "reviewCount": "{count, plural, =0 {Chưa có đánh giá} one {# đánh giá} other {# đánh giá}}",
-    "freeShipping": "Miễn phí vận chuyển nội thành",
     "stockState": {
       "IN_STOCK": "Còn hàng",
       "OUT_OF_STOCK": "Hết hàng",
@@ -252,7 +251,6 @@
     "discontinuedTrustCod": "COD",
     "discontinuedTrustGenuine": "Chính hãng",
     "discontinuedTrustWarranty": "Bảo hành",
-    "discontinuedTrustFreeShipping": "Freeship",
     "loadFailed": "Không tải được chi tiết sản phẩm.",
     "featuredSpecsTitle": "Số liệu nổi bật",
     "tabs": {
@@ -661,7 +659,6 @@
     "summaryDiscount": "Khuyến mãi:",
     "summaryTotal": "Tổng cộng:",
     "summaryShipping": "Phí vận chuyển:",
-    "shippingFree": "Miễn phí",
     "summaryShippingInfo": "Thông tin giao hàng",
     "summaryPaymentInfo": "Thông tin thanh toán",
     "edit": "Chỉnh sửa",
@@ -1255,7 +1252,6 @@
     "subtotal": "Tạm tính",
     "discount": "Khuyến mãi",
     "shipping": "Phí vận chuyển",
-    "shippingPending": "Miễn phí vận chuyển toàn quốc",
     "total": "Tổng cộng",
     "loadFailed": "Không tải được giỏ hàng.",
     "updateFailed": "Không thể cập nhật giỏ hàng. Vui lòng thử lại.",

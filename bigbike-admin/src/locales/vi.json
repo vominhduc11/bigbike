@@ -1056,7 +1056,7 @@
         "subtitleLabel": "Mô tả cam kết"
       },
       "trustBadges": {
-        "hint": "Các nhãn ngắn hiển thị ngay trên tên sản phẩm (ví dụ: \"Chính hãng\", \"Bảo hành 2 năm\", \"Miễn phí vận chuyển\"). Để trống, website sẽ ẩn dải nhãn này. Mỗi sản phẩm tự nhập riêng.",
+        "hint": "Các nhãn ngắn hiển thị ngay trên tên sản phẩm (ví dụ: \"Chính hãng\", \"Bảo hành 2 năm\", \"Giao hàng toàn quốc\"). Để trống, website sẽ ẩn dải nhãn này. Mỗi sản phẩm tự nhập riêng.",
         "htmlHint": "Dán hoặc soạn HTML ở đây để xem trước. Nội dung mới chỉ được nhận sau khi bạn bấm Nhận nội dung mới và xác nhận; nếu không đọc được, nội dung cũ được giữ nguyên.",
         "placeholder": "vd: Chính hãng",
         "add": "Thêm nhãn",

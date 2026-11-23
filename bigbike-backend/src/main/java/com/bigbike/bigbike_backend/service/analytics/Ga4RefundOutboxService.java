@@ -53,7 +53,14 @@ public class Ga4RefundOutboxService {
         Map<String, Object> params = new LinkedHashMap<>();
         params.put("transaction_id", order.getOrderNumber());
         params.put("currency", nonBlank(order.getCurrency(), "VND"));
-        params.put("value", vnd(order.getTotalAmount()));
+        BigDecimal merchandiseValue = order.getTotalAmount()
+                .subtract(order.getShippingAmount())
+                .subtract(order.getTaxAmount())
+                .subtract(order.getFeeAmount())
+                .max(BigDecimal.ZERO);
+        params.put("value", vnd(merchandiseValue));
+        params.put("shipping", vnd(order.getShippingAmount()));
+        params.put("tax", vnd(order.getTaxAmount()));
         params.put("event_id", eventId.toString());
         params.put("items", lineItems.stream().map(Ga4RefundOutboxService::itemPayload).toList());
         root.put("events", List.of(Map.of("name", REFUND_EVENT, "params", params)));

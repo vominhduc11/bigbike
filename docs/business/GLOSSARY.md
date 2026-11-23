@@ -42,7 +42,7 @@ Nguyên tắc đọc file này:
 | Super Admin | Role / Actor Term | Admin quyền cao nhất, wildcard permission. | `CONFIRMED_FROM_REPO` | `USER_ROLES.md` |
 | Order | Business Term | Đơn hàng được tạo từ cart checkout. | `CONFIRMED_FROM_REPO` | `BUSINESS_PROCESS.md`, `STATE_MACHINES.md` |
 | Payment | Business Term | Phương thức COD cho đơn mới và payment records lịch sử, trong đó có thể còn `BANK_TRANSFER`, `BACS`, `CHECK` hoặc `CARD`. | `OWNER_CONFIRMED_2026-09-09` | `BUSINESS_PROCESS.md`, `STATE_MACHINES.md` |
-| Shipping | Business Term | Giao hàng do shop tự sắp xếp, không có lựa chọn phương thức hay phí giao hàng cho khách. | `CONFIRMED_FROM_REPO` | `BUSINESS_RULES.md`, `WORKFLOW_OVERVIEW.md` |
+| Shipping | Business Term | Giao hàng do shop tự sắp xếp. Đơn website có phí cố định 30.000 đồng. | `CONFIRMED_FROM_REPO` | `BUSINESS_RULES.md`, `WORKFLOW_OVERVIEW.md` |
 | Inventory | Business Term | Tồn kho, stock state, stock movement. | `CONFIRMED_FROM_REPO` | `BUSINESS_PROCESS.md`, `STATE_MACHINES.md` |
 | Return / Đổi trả | Business Term | Chính sách đổi/trả hàng cam kết thủ công với khách (không phải tính năng hệ thống). (Hệ thống xử lý đổi-trả/hoàn tiền đã gỡ 2026-06-23.) | `CONFIRMED_FROM_REPO` | `BUSINESS_RULES.md` |
 | Media | Business Term | File/media asset cho product/content/homepage. | `CONFIRMED_FROM_REPO` | `MODULE_CATALOG.md` |
@@ -267,8 +267,8 @@ Nguyên tắc đọc file này:
 |---|---|
 | Category | Business Term |
 | Definition | Việc đưa đơn hàng đến địa chỉ khách. |
-| BigBike Context | Shop tự sắp xếp giao hàng; storefront không cho chọn phương thức, không tính phí (`shippingAmount = 0`) và admin shipping zones/methods đã gỡ. Carrier integration/tracking tự động chưa có. |
-| Example | Checkout hiển thị "Miễn phí vận chuyển" và lưu địa chỉ giao hàng, không tạo shipping-method item mới. |
+| BigBike Context | Shop tự sắp xếp giao hàng; storefront áp dụng mức phí cố định (`shippingAmount = 30000`) và admin shipping zones/methods đã gỡ. Carrier integration/tracking tự động chưa có. |
+| Example | Checkout hiển thị phí 30.000 đồng và lưu địa chỉ giao hàng. |
 | Related Docs | `BUSINESS_RULES.md`, `WORKFLOW_OVERVIEW.md` |
 | Status | `CONFIRMED_FROM_REPO` cho giao hàng thủ công/miễn phí; carrier `NOT_FOUND_IN_REPO` |
 | Evidence | `BUSINESS_RULES.md` `SHIP_RULE_001`, `CheckoutService` |

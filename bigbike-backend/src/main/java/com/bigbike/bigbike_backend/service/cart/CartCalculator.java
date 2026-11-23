@@ -12,6 +12,7 @@ public class CartCalculator {
 
     private static final int SCALE = 2;
     private static final RoundingMode ROUNDING = RoundingMode.HALF_UP;
+    private static final BigDecimal SHIPPING_FEE = BigDecimal.valueOf(30_000).setScale(SCALE);
 
     public void recalculateItem(CartItemEntity item) {
         BigDecimal subtotal = item.getUnitPrice()
@@ -36,7 +37,7 @@ public class CartCalculator {
 
         cart.setSubtotalAmount(subtotal);
         cart.setDiscountAmount(totalDiscount);
-        cart.setShippingAmount(BigDecimal.ZERO.setScale(SCALE, ROUNDING));
+        cart.setShippingAmount(items.isEmpty() ? BigDecimal.ZERO.setScale(SCALE) : SHIPPING_FEE);
         cart.setFeeAmount(BigDecimal.ZERO.setScale(SCALE, ROUNDING));
         cart.setTotalAmount(
                 subtotal.subtract(totalDiscount)

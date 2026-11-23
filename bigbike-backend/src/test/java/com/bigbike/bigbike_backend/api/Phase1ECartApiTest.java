@@ -128,7 +128,8 @@ class Phase1ECartApiTest {
                 .andExpect(jsonPath("$.data.items").isArray())
                 .andExpect(jsonPath("$.data.items[0].productName").value("LS2 FF800 Storm II"))
                 .andExpect(jsonPath("$.data.items[0].quantity").value(1))
-                .andExpect(jsonPath("$.data.totals.totalAmount").value(4500000.00));
+                .andExpect(jsonPath("$.data.totals.shippingAmount").value(30000.00))
+                .andExpect(jsonPath("$.data.totals.totalAmount").value(4530000.00));
     }
 
     @Test
@@ -237,7 +238,7 @@ class Phase1ECartApiTest {
                         .cookie(cookies).header("X-CSRF-Token", csrf))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.data.items[0].quantity").value(3))
-                .andExpect(jsonPath("$.data.totals.totalAmount").value(24000000.00));
+                .andExpect(jsonPath("$.data.totals.totalAmount").value(24030000.00));
     }
 
     @Test
@@ -358,6 +359,7 @@ class Phase1ECartApiTest {
                         .cookie(cookies).header("X-CSRF-Token", csrf))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.data.items.length()").value(0))
+                .andExpect(jsonPath("$.data.totals.shippingAmount").value(0.00))
                 .andExpect(jsonPath("$.data.totals.totalAmount").value(0.00));
     }
 
@@ -376,9 +378,21 @@ class Phase1ECartApiTest {
                         .content("{\"productId\":\"" + product.getId() + "\",\"quantity\":2}")
                         .cookie(cookies).header("X-CSRF-Token", csrf))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.data.totals.totalAmount").value(2000002.00))
+                .andExpect(jsonPath("$.data.totals.totalAmount").value(2030002.00))
                 .andExpect(jsonPath("$.data.totals.discountAmount").value(0.00))
-                .andExpect(jsonPath("$.data.totals.shippingAmount").value(0.00));
+                .andExpect(jsonPath("$.data.totals.shippingAmount").value(30000.00));
+
+        // Carts saved before the fee changed must show the new fee on their next read.
+        String guestId = getCookieValue(getResult.getResponse(), CartController.GUEST_COOKIE);
+        CartEntity savedCart = cartRepo.findBySessionId(guestId).get(0);
+        savedCart.setShippingAmount(java.math.BigDecimal.ZERO);
+        savedCart.setTotalAmount(savedCart.getSubtotalAmount());
+        cartRepo.save(savedCart);
+
+        mockMvc.perform(get("/api/v1/cart").cookie(cookies))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.totals.shippingAmount").value(30000.00))
+                .andExpect(jsonPath("$.data.totals.totalAmount").value(2030002.00));
     }
 
     @Test

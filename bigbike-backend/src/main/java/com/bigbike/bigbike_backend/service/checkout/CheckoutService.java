@@ -126,19 +126,7 @@ public class CheckoutService {
                     ". Vui lòng quay lại giỏ hàng để xem giá mới trước khi đặt hàng.");
         }
 
-        BigDecimal subtotal = items.stream()
-                .map(CartItemEntity::getLineSubtotal)
-                .reduce(BigDecimal.ZERO, BigDecimal::add)
-                .setScale(2, RoundingMode.HALF_UP);
-
-        // Coupons removed (owner decision 2026-06-23): orders never carry a discount.
-        BigDecimal discount = BigDecimal.ZERO.setScale(2, RoundingMode.HALF_UP);
-
-        // Shipping method choice removed (owner decision 2026-06-23): online orders no longer pick a
-        // shipping method and carry no shipping fee — the shop arranges delivery offline.
-        BigDecimal shippingCost = BigDecimal.ZERO.setScale(2, RoundingMode.HALF_UP);
-        BigDecimal total = subtotal.subtract(discount).max(BigDecimal.ZERO)
-                .setScale(2, RoundingMode.HALF_UP);
+        cartCalculator.recalculateCart(cart, items);
 
         Instant now = Instant.now();
         OrderEntity order = buildOrder(
@@ -148,10 +136,10 @@ public class CheckoutService {
                 req.billingAddress().fullName(),
                 req.customerNote(),
                 paymentMethod,
-                subtotal,
-                discount,
-                shippingCost,
-                total,
+                cart.getSubtotalAmount(),
+                cart.getDiscountAmount(),
+                cart.getShippingAmount(),
+                cart.getTotalAmount(),
                 "checkout",
                 normalizeLocale(req.locale()),
                 normalizeGa4ClientId(req.analyticsClientId()),
@@ -176,7 +164,7 @@ public class CheckoutService {
         addressRepo.save(buildAddress(savedOrder, "SHIPPING", shippingAddr, now));
 
         // Payment
-        paymentRepo.save(buildPayment(savedOrder, paymentMethod, total, now));
+        paymentRepo.save(buildPayment(savedOrder, paymentMethod, savedOrder.getTotalAmount(), now));
 
         // Mark cart converted
         cart.setStatus(CART_STATUS_CONVERTED);

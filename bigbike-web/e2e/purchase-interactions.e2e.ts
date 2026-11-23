@@ -61,6 +61,44 @@ test.describe("Purchase section @desktop", () => {
     await expect(quantity).toHaveValue("2");
     await expect(section.locator("[data-purchase-add]")).toBeEnabled();
   });
+
+  test("giỏ hàng và bước đặt hàng hiển thị phí giao hàng cố định", async ({ page }) => {
+    await openProduct(page);
+    await expect
+      .poll(async () => (await page.context().cookies()).some(({ name }) => name === "bb_csrf"))
+      .toBe(true);
+    const section = page.locator("[data-purchase-section]");
+    const groups = section.locator('[data-variant-picker] [role="radiogroup"]');
+    for (const group of await groups.all()) {
+      await group.locator('[role="radio"]:not([disabled])').first().click();
+    }
+
+    const added = page.waitForResponse(
+      (response) =>
+        new URL(response.url()).pathname.endsWith("/api/v1/cart/items") &&
+        response.request().method() === "POST",
+    );
+    await section.locator("[data-purchase-add]").click();
+    const addedResponse = await added;
+    expect(addedResponse.ok()).toBeTruthy();
+    const { data: cart } = await addedResponse.json();
+
+    try {
+      await page.goto("/gio-hang/");
+      const shippingFee = page.getByText("30.000 đ", { exact: true });
+      await expect(shippingFee).toBeVisible();
+      await page.getByRole("link", { name: "Tiếp tục đặt hàng" }).click();
+      await expect(page).toHaveURL(/\/dat-hang\/?$/);
+      await expect(shippingFee).toBeVisible();
+    } finally {
+      const csrf = (await page.context().cookies()).find(({ name }) => name === "bb_csrf");
+      const itemUrl = `${addedResponse.url()}/${cart.items[0].id}`;
+      const removed = await page.request.delete(itemUrl, {
+        headers: { "X-CSRF-Token": csrf?.value ?? "" },
+      });
+      expect(removed.ok()).toBeTruthy();
+    }
+  });
 });
 
 test.describe("Purchase section @mobile", () => {

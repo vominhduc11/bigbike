@@ -21,8 +21,6 @@ export function DiscontinuedTrustStrip({ html }: { html?: string | null }) {
           <span>{t("discontinuedTrustGenuine")}</span>
           <span aria-hidden="true">·</span>
           <span>{t("discontinuedTrustWarranty")}</span>
-          <span aria-hidden="true">·</span>
-          <span>{t("discontinuedTrustFreeShipping")}</span>
         </div>
       )}
     </div>

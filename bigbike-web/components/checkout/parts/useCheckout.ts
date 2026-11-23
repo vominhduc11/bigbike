@@ -89,7 +89,7 @@ function clearCheckoutDraft(): void {
  * Toàn bộ state + logic nghiệp vụ của trang Thanh toán: 2 form địa chỉ (billing +
  * giao tới địa chỉ khác) react-hook-form/zod, prefill từ profile/address,
  * đo lường GA4 (begin_checkout + add_shipping_info), price-change và đặt đơn
- * (idempotency key). Đơn online không tính phí vận chuyển. Tách khỏi JSX để file
+ * (idempotency key). Tách khỏi JSX để file
  * component chỉ còn markup.
  */
 export function useCheckout() {
@@ -278,9 +278,8 @@ export function useCheckout() {
     beginCheckoutCartId.current = cart.id;
   }, [cart]);
 
-  // `add_shipping_info` — there is no carrier chooser to hook (shipping is always free in the
-  // system and any real fee is settled with the customer off-platform), so the meaningful moment
-  // is "khách đã điền xong địa chỉ giao hàng". Fired once per cart, before the payment step, so
+  // `add_shipping_info` fires once per cart when the customer completes the delivery address,
+  // before the payment step, so
   // GA4's ordered checkout funnel keeps its steps in sequence. This only READS the watched
   // fields — it deliberately does not touch the form's own validation rules.
   const deliveryAddressFilled = (() => {
@@ -412,7 +411,7 @@ export function useCheckout() {
     return () => clearTimeout(timer);
   }, [cart, checkoutDraft, draftReady]);
 
-  // Đơn online không tính phí vận chuyển → tổng = subtotal - giảm giá (cart.totalAmount).
+  // Tổng do máy chủ trả về đã bao gồm phí vận chuyển.
   const cartSubtotal = cart?.totals.subtotalAmount ?? 0;
   const grandTotal = cart?.totals.totalAmount ?? 0;
 

@@ -259,7 +259,7 @@ Custom roles không thể lưu permission set thiếu dependency. Quyền sensit
 #### System actions confirmed
 
 - Validate checkout address/payment/shipping/stock/price.
-- Create order, line items, address snapshots, payment, note. New orders do not create a shipping-method item or fee (`SHIP_RULE_001`).
+- Create order, line items, address snapshots, payment, note. New online orders record the fixed delivery fee in the order totals (`SHIP_RULE_001`).
 - Mark cart converted.
 - Validate per-variant availability (`isAvailable`) on checkout. (No quantity decrement — V261.)
 - No stock restore on cancel/refund/return — availability is a manual boolean (V261).

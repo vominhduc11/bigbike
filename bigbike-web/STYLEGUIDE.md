@@ -151,7 +151,7 @@ Cấm dùng cỡ Tailwind mặc định (`text-sm`, `text-lg`, `text-xl`, `text-
 
 - Giữ nền tối đồng bộ với menu điện thoại, phông Arial và góc vuông. Tiêu đề “Giỏ hàng” là nội dung chính; số lượng là thông tin phụ.
 - Mỗi dòng ưu tiên ảnh, tên sản phẩm, màu/cỡ; bỏ mã SKU khỏi khung xem nhanh. Bộ số lượng và thành tiền nằm trên một hàng riêng, có thể xuống dòng trên màn hình hẹp/phóng lớn chữ; nút chạm tối thiểu 44px.
-- Danh sách dùng đường phân cách nhẹ, cuộn riêng. Tổng tiền, thông tin miễn phí vận chuyển và nút chính cố định trong chân khung, có khoảng an toàn đáy màn hình.
+- Danh sách dùng đường phân cách nhẹ, cuộn riêng. Tổng tiền, phí vận chuyển và nút chính cố định trong chân khung, có khoảng an toàn đáy màn hình.
 - Nút chính “Tiếp tục đặt hàng” chiếm toàn chiều rộng; “Xem giỏ hàng” là liên kết phụ ở dưới. Cùng nhãn chuyển bước trên trang giỏ hàng; “Đặt hàng” dành cho bước xác nhận đơn cuối cùng.
 - Lỗi cập nhật giữ nguyên danh sách và số lượng đã xác nhận; hiển thị thông báo dễ hiểu và nút thử lại. Không hiển thị thanh kéo trang trí khi chưa hỗ trợ kéo.
 - Thông báo lỗi trên nền tối dùng chữ sáng đủ tương phản; nút chính luôn giữ chữ trắng. Nút hỗ trợ nổi trên trang giỏ hàng điện thoại phải nằm phía trên thanh tổng tiền, không che tổng tiền hoặc nút chuyển bước.

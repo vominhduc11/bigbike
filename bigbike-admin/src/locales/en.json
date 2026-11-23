@@ -1056,7 +1056,7 @@
         "subtitleLabel": "Commitment description"
       },
       "trustBadges": {
-        "hint": "Short labels shown RIGHT ABOVE the product title (e.g. \"Genuine\", \"2-yr warranty\", \"Free shipping\"). Empty → the trust row is hidden. Entered per product.",
+        "hint": "Short labels shown above the product title (e.g. \"Genuine\", \"2-year warranty\", \"Nationwide delivery\"). Leave blank to hide the labels. Set for each product.",
         "htmlHint": "Paste or compose HTML here to preview it. New content is accepted only after you click Apply new content and confirm; if it cannot be read, existing content is kept.",
         "placeholder": "e.g. Genuine",
         "add": "Add badge",
