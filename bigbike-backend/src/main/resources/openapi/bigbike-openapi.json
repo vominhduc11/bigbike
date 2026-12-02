@@ -851,6 +851,15 @@
             }
           },
           {
+            "name": "translatedOnly",
+            "in": "query",
+            "description": "With lang=en, return only published articles with an English title and body.",
+            "schema": {
+              "type": "boolean",
+              "default": false
+            }
+          },
+          {
             "name": "lang",
             "in": "query",
             "schema": {
@@ -976,7 +985,12 @@
     "/api/v1/sliders": {
       "get": {
         "tags": [
-          "Public Content"
+          "Public Content",
+          {
+            "name": "lang",
+            "in": "query",
+            "schema": { "type": "string", "default": "vi", "enum": ["vi", "en"] }
+          }
         ],
         "summary": "List homepage sliders",
         "operationId": "listSliders",
@@ -12279,6 +12293,16 @@
             "deprecated": true,
             "readOnly": true,
             "description": "Historical compatibility field. It is retained in responses but is not accepted or used for new banner navigation."
+          },
+          "productPath": {
+            "type": "string",
+            "nullable": true,
+            "description": "Direct localized storefront path to the linked product."
+          },
+          "localizedProductImage": {
+            "$ref": "#/components/schemas/SliderImage",
+            "nullable": true,
+            "description": "Linked catalog photo for the English banner layout."
           },
           "productLink": {
             "type": "string",

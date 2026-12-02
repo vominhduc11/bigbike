@@ -418,6 +418,7 @@ function OrderLoadFallback({ orderNumber }: { orderNumber: string }) {
 
 // Card chi tiết đơn hàng gồm danh sách sản phẩm và tổng giá
 function OrderDetails({ order }: { order: OrderDetail }) {
+  const locale = useLocale();
   const t = useTranslations("OrderConfirm");
   const paymentMethod = orderPaymentMethod(order);
 
@@ -456,7 +457,7 @@ function OrderDetails({ order }: { order: OrderDetail }) {
                 {t("qtyAbbrev")}: {item.quantity}
               </p>
               <p className="m-0 text-a5-meta font-bold text-foreground">
-                {formatVnd(item.lineTotal)}
+                {formatVnd(item.lineTotal, locale)}
               </p>
             </div>
           </div>
@@ -466,19 +467,21 @@ function OrderDetails({ order }: { order: OrderDetail }) {
       <div className="mt-4 text-left">
         <div className="mb-2.5 flex items-center justify-between text-a5-meta text-foreground">
           <span>{t("subtotalLabel")}</span>
-          <span>{formatVnd(order.subtotalAmount)}</span>
+          <span>{formatVnd(order.subtotalAmount, locale)}</span>
         </div>
 
         {order.discountAmount > 0 && (
           <div className="mb-2.5 flex items-center justify-between text-a5-meta text-foreground">
             <span>{t("discountLabel")}</span>
-            <span className="text-brand font-semibold">-{formatVnd(order.discountAmount)}</span>
+            <span className="text-brand font-semibold">
+              -{formatVnd(order.discountAmount, locale)}
+            </span>
           </div>
         )}
 
         <div className="mb-2.5 flex items-center justify-between text-a5-meta text-foreground">
           <span>{t("shippingLabel")}</span>
-          <span className="text-state-success-text font-bold uppercase">{t("shippingFree")}</span>
+          <span>{formatVnd(order.shippingAmount, locale)}</span>
         </div>
 
         {paymentMethod && (
@@ -491,7 +494,7 @@ function OrderDetails({ order }: { order: OrderDetail }) {
         <div className="mt-3 flex items-center justify-between border-t border-border pt-3 text-a5-meta font-bold text-foreground">
           <span>{t("totalLabel")}</span>
           <span className="font-body text-a3-section text-brand">
-            {formatVnd(order.totalAmount)}
+            {formatVnd(order.totalAmount, locale)}
           </span>
         </div>
       </div>

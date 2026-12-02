@@ -8,7 +8,12 @@ import { CollapsibleContent } from "@/components/ui/collapsible-content";
 import { AltSlugRegistrar } from "@/components/i18n/AltSlugProvider";
 import { LHtml, LText, LocalizedContentProvider } from "@/components/i18n/LocalizedContent";
 import { Tr } from "@/components/i18n/Tr";
-import { getCatalogFacets, listCategories, listProducts } from "@/lib/api/public-api";
+import {
+  getCatalogFacets,
+  getCategoryBySlug,
+  listCategories,
+  listProducts,
+} from "@/lib/api/public-api";
 import { getCategoryByRouteSlug } from "./resolve-category";
 import {
   buildCategoryBreadcrumbJsonLd,
@@ -17,15 +22,16 @@ import {
   serializeJsonLd,
 } from "@/lib/seo/json-ld";
 import { buildCategoryDescription, extractCategoryFaqs } from "@/lib/seo/category-intro";
-import { buildPublicMetadata } from "@/lib/seo/metadata";
+import { buildPublicMetadata, resolveLanguageAlternates } from "@/lib/seo/metadata";
 import { resolveMediaUrl, safeText, toLegacyWpMediaUrl } from "@/lib/utils/format";
 import { sanitizeRichHtml } from "@/lib/utils/html";
 import { toCategoryPath, toHomePath } from "@/lib/utils/routes";
 import { isValidSlug } from "@/lib/utils/slug";
 import { richContentClassName } from "@/components/layout/RichContent";
 import type { Locale } from "@/i18n/locale";
-import { parseCatalogListParams } from "@/lib/utils/catalog-list-params";
-import { hasPriceRangeFilter, type RouteSearchParams } from "@/lib/utils/query";
+import { catalogPagePath, parseCatalogListParams } from "@/lib/utils/catalog-list-params";
+import { buildQueryString, hasPriceRangeFilter, type RouteSearchParams } from "@/lib/utils/query";
+import { normalizeMetaDescription } from "@/lib/utils/text";
 
 // ISR on-demand: danh mục là dữ liệu admin quản lý → KHÔNG prebuild lúc build. Shell
 // (thông tin danh mục, sidebar) + lưới sản phẩm đúng theo URL hiện tại đều render ở
@@ -49,7 +55,9 @@ export async function generateMetadata({
   searchParams,
 }: CategoryDetailPageProps): Promise<Metadata> {
   const { slug, locale } = (await params) as Awaited<typeof params> & { locale: Locale };
-  const priceFiltered = hasPriceRangeFilter(await searchParams);
+  const query = await searchParams;
+  const priceFiltered = hasPriceRangeFilter(query);
+  const { page } = parseCatalogListParams(query);
   setRequestLocale(locale);
   const tCatalog = await getTranslations("Catalog");
   if (!isValidSlug(slug)) {
@@ -74,37 +82,29 @@ export async function generateMetadata({
 
   // Price-filter views remain usable for customers, but must not become separate Google
   // landing pages. Canonical stays on the base category and hreflang is omitted with noindex.
-  const defaultDescription = tCatalog("categoryDefaultDescription");
   const noIndex = priceFiltered || category.seo?.noIndex === true;
+  const paths = {
+    vi: toCategoryPath(category.slug, "vi"),
+    en: toCategoryPath(category.slugEn?.trim() || category.slug, "en"),
+  };
+  const languageAlternates = await resolveLanguageAlternates(locale, noIndex, paths, (other) =>
+    getCategoryBySlug(category.slug, other),
+  );
   return buildPublicMetadata({
     title: category.seo?.title ?? category.name,
     description:
-      category.seo?.description ??
-      (category.description
-        ? category.description
-            .replace(/<[^>]+>/g, " ")
-            .replace(/\s{2,}/g, " ")
-            .trim()
-            .slice(0, 160) || defaultDescription
-        : defaultDescription),
-    canonicalPath: toCategoryPath(
-      locale === "en" ? category.slugEn?.trim() || category.slug : category.slug,
-      locale,
-    ),
+      normalizeMetaDescription(category.seo?.description) ||
+      normalizeMetaDescription(category.description) ||
+      buildCategoryDescription(undefined, category.introContent, locale) ||
+      tCatalog("categoryDefaultDescription", { name: category.name }),
+    canonicalPath: catalogPagePath(paths[locale], priceFiltered ? 1 : page),
     locale,
     ogImage: category.seo?.ogImage?.url ?? (category.image ?? category.icon)?.url ?? undefined,
-    // Cờ đã resolve theo locale ở backend (SeoIndexPolicy) — SEO_RULE_001/002.
     noIndex,
-    // hreflang vi/en khi danh mục có slug tiếng Anh riêng (CATEGORY_RULE_003).
-    // Trang noindex thì không khai hreflang — xem ghi chú ở trang sản phẩm.
-    ...(noIndex
-      ? {}
-      : {
-          languageAlternates: {
-            vi: toCategoryPath(category.slug, "vi"),
-            en: toCategoryPath(category.slugEn?.trim() || category.slug, "en"),
-          },
-        }),
+    languageAlternates: languageAlternates && {
+      vi: catalogPagePath(languageAlternates.vi, page),
+      en: catalogPagePath(languageAlternates.en, page),
+    },
   });
 }
 
@@ -113,7 +113,8 @@ export default async function CategoryDetailPage({
   searchParams,
 }: CategoryDetailPageProps) {
   const { slug, locale } = (await params) as Awaited<typeof params> & { locale: Locale };
-  const catalog = parseCatalogListParams(await searchParams);
+  const routeQuery = await searchParams;
+  const catalog = parseCatalogListParams(routeQuery);
   setRequestLocale(locale);
   if (!isValidSlug(slug)) {
     notFound();
@@ -150,7 +151,8 @@ export default async function CategoryDetailPage({
 
   const category = categoryResult.data;
   const preferredSlug = locale === "en" ? category.slugEn?.trim() || category.slug : category.slug;
-  if (slug !== preferredSlug) permanentRedirect(toCategoryPath(preferredSlug, locale));
+  if (slug !== preferredSlug)
+    permanentRedirect(`${toCategoryPath(preferredSlug, locale)}${buildQueryString(routeQuery)}`);
   // Shell theo slug; lưới và facets đọc đầy đủ searchParams để lần hiển thị đầu tiên
   // khớp chính xác URL đã lọc.
   const [allCategoriesResult, facetsResult, productsResult] = await Promise.all([

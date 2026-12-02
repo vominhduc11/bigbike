@@ -1,6 +1,6 @@
 "use client";
 
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 import type { CartItem } from "@/lib/contracts/commerce";
 import { formatVnd } from "@/lib/utils/format";
 import { MediaImage } from "@/components/ui/MediaImage";
@@ -26,6 +26,7 @@ export function CartItemRow({
   onBlur: (id: string, serverQty: number) => void;
   onRemove: (id: string) => void;
 }) {
+  const locale = useLocale();
   const t = useTranslations("CartPage");
   return (
     <div
@@ -62,10 +63,10 @@ export function CartItemRow({
         ) : null}
         <p className="mb-0 mt-2 flex flex-wrap items-baseline gap-x-1 font-semibold leading-snug text-brand">
           <span className="whitespace-nowrap">
-            {item.quantity} × {formatVnd(item.unitPrice)}
+            {item.quantity} × {formatVnd(item.unitPrice, locale)}
           </span>
           <span aria-hidden>=</span>
-          <strong className="whitespace-nowrap">{formatVnd(item.lineTotal)}</strong>
+          <strong className="whitespace-nowrap">{formatVnd(item.lineTotal, locale)}</strong>
         </p>
         {!item.available && (
           <p className="mb-0 mt-2 font-semibold text-destructive">{t("backorderNotice")}</p>

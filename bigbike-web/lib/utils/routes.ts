@@ -28,6 +28,7 @@ const STATIC_ROUTES: RouteParts[] = [
   { vi: "/gioi-thieu", en: "/about" },
   { vi: "/tin-tuc", en: "/tin-tuc" },
   { vi: "/brands", en: "/brands" },
+  { vi: "/so-do-trang-web", en: "/sitemap" },
   { vi: "/chinh-sach/chinh-sach-bao-mat-thong-tin", en: "/policy/privacy-policy" },
   { vi: "/chinh-sach/chinh-sach-bao-hanh", en: "/policy/warranty-policy" },
   { vi: "/chinh-sach/chinh-sach-doi-tra-hang", en: "/policy/return-policy" },

@@ -507,6 +507,7 @@ type ArticleListQuery = {
   q?: string;
   featured?: boolean;
   homeExperience?: boolean;
+  translatedOnly?: boolean;
   lang?: string;
 };
 
@@ -520,6 +521,7 @@ export function listArticles(query: ArticleListQuery): Promise<ListResult<Articl
       q: query.q,
       featured: query.featured ? "true" : undefined,
       homeExperience: query.homeExperience ? "true" : undefined,
+      translatedOnly: query.translatedOnly ? "true" : undefined,
       lang: query.lang,
     },
     3600,
@@ -598,12 +600,14 @@ export function getStorePolicy(
 }
 
 /** Active sliders for a given placement location (e.g. "home", "category_sidebar"). */
-function listSliders(location: string): Promise<DataResult<HomeSlider[]>> {
-  return loadArrayDataWithQuery<HomeSlider>("/api/v1/sliders", { location }, 3600, ["sliders"]);
+function listSliders(location: string, lang?: string): Promise<DataResult<HomeSlider[]>> {
+  return loadArrayDataWithQuery<HomeSlider>("/api/v1/sliders", { location, lang }, 3600, [
+    "sliders",
+  ]);
 }
 
-export function listHomeSliders(): Promise<DataResult<HomeSlider[]>> {
-  return listSliders("home");
+export function listHomeSliders(lang?: string): Promise<DataResult<HomeSlider[]>> {
+  return listSliders("home", lang);
 }
 
 export function listHomeVideos(lang?: string): Promise<DataResult<HomeVideo[]>> {

@@ -17,10 +17,12 @@ export async function BrandListDefault({
   brands,
   pagination,
   locale,
+  paginationHref,
 }: {
   brands: Brand[];
   pagination?: BrandPagination | null;
   locale: Locale;
+  paginationHref?: string;
 }) {
   const t = await getTranslations("Catalog");
 
@@ -64,7 +66,7 @@ export async function BrandListDefault({
         <CatalogPagination
           page={pagination.page}
           totalPages={pagination.totalPages}
-          baseHref={toBrandListPath(locale)}
+          baseHref={paginationHref ?? toBrandListPath(locale)}
         />
       ) : null}
     </>

@@ -15,22 +15,23 @@ export function safeArray<T>(value: T[] | null | undefined): T[] {
  * (e.g. 1000000 -> "1.000.000"). Use where the surrounding text supplies its
  * own unit — e.g. SEO titles that append a literal " dong".
  */
-// Cấu hình cố định: dùng lại formatter khi render nhiều giá trong cùng lưới.
-const vndNumberFormatter = new Intl.NumberFormat("vi-VN", { maximumFractionDigits: 0 });
+const vndNumberFormatters = {
+  vi: new Intl.NumberFormat("vi-VN", { maximumFractionDigits: 0 }),
+  en: new Intl.NumberFormat("en-US", { maximumFractionDigits: 0 }),
+};
 
-export function formatVndNumber(value: number): string {
-  return vndNumberFormatter.format(value);
+export function formatVndNumber(value: number, locale = "vi"): string {
+  return vndNumberFormatters[locale === "en" ? "en" : "vi"].format(value);
 }
 
-export function formatVnd(value: number | null | undefined): string {
-  const safeValue = typeof value === "number" && Number.isFinite(value) ? value : null;
-  if (safeValue === null) {
-    return "—";
-  }
+export function formatVnd(
+  value: number | null | undefined,
+  locale = "vi",
+  vietnameseSuffix = "\u00a0đ",
+): string {
+  if (typeof value !== "number" || !Number.isFinite(value)) return "—";
 
-  // Keep the currency marker attached to its amount so it never wraps onto a
-  // line by itself in compact mobile layouts.
-  return formatVndNumber(safeValue) + "\u00a0đ";
+  return formatVndNumber(value, locale) + (locale === "en" ? " VND" : vietnameseSuffix);
 }
 
 const LEGACY_CDN_PREFIX = "https://cdn.bigbike.vn/uploads/";

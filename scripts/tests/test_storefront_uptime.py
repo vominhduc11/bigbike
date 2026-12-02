@@ -25,6 +25,32 @@ class Handler(BaseHTTPRequestHandler):
 
 
 class UptimeTests(unittest.TestCase):
+    def test_seo_targets_require_complete_expected_content(self):
+        xml_headers = {'content-type': 'application/xml'}
+        marker = 'https://bigbike.vn/sp/'
+        xml = (
+            '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">'
+            f'<url><loc>{marker}</loc></url>'
+            '<url><loc>https://bigbike.vn/</loc></url>'
+            '</urlset>'
+        ).encode()
+        self.assertEqual(uptime.inspect_body('sitemap', xml, xml_headers, marker), [])
+        self.assertEqual(
+            uptime.inspect_body('sitemap', xml[:-5], xml_headers, marker),
+            ['INVALID_OR_TRUNCATED_SITEMAP'],
+        )
+        self.assertEqual(
+            uptime.inspect_body('sitemap', xml, xml_headers, 'https://bigbike.vn/missing/'),
+            ['SITEMAP_CONTENT_MISSING'],
+        )
+        html_headers = {'content-type': 'text/html'}
+        article = b'<html>Article title<script>{"@type":"Article"}</script></html>'
+        self.assertEqual(uptime.inspect_body('article', article, html_headers, 'Article title'), [])
+        self.assertEqual(
+            uptime.inspect_body('article', b'<html>Article title</html>', html_headers, 'Article title'),
+            ['ARTICLE_CONTENT_MISSING'],
+        )
+
     def test_false_green_html_and_challenge_are_rejected(self):
         headers = {'content-type': 'text/html'}
         self.assertTrue(uptime.inspect_body('product', b'<html>Challenge</html>', headers, 'REAL-SKU'))

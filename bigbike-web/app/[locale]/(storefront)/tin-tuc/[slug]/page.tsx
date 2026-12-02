@@ -16,7 +16,7 @@ import {
   buildArticleJsonLd,
   serializeJsonLd,
 } from "@/lib/seo/json-ld";
-import { buildPublicMetadata } from "@/lib/seo/metadata";
+import { buildPublicMetadata, resolveLanguageAlternates } from "@/lib/seo/metadata";
 import { resolveMediaUrl, toLegacyWpMediaUrl } from "@/lib/utils/format";
 import { readDefaultHeroAssets, readHeroSettings } from "@/lib/utils/page-hero";
 import { pickSetting } from "@/lib/utils/settings";
@@ -68,8 +68,14 @@ export async function generateMetadata({ params }: ArticleDetailPageProps): Prom
   }
 
   const article = result.data;
-  const preferredSlug = locale === "en" ? article.slugEn?.trim() || article.slug : article.slug;
-  const canonicalPath = toArticlePath(preferredSlug, locale);
+  const noIndex = article.seo?.noIndex === true;
+  const paths = {
+    vi: toArticlePath(article.slug, "vi"),
+    en: toArticlePath(article.slugEn?.trim() || article.slug, "en"),
+  };
+  const languageAlternates = await resolveLanguageAlternates(locale, noIndex, paths, (other) =>
+    getArticleBySlug(article.slug, other),
+  );
   const description =
     article.seo?.description?.trim() ||
     normalizeMetaDescription(article.body) ||
@@ -77,22 +83,12 @@ export async function generateMetadata({ params }: ArticleDetailPageProps): Prom
   return buildPublicMetadata({
     title: article.seo?.title ?? article.title,
     description,
-    canonicalPath,
+    canonicalPath: paths[locale],
     locale,
-    noIndex: article.seo?.noIndex ?? false,
+    noIndex,
     ogImage: article.seo?.ogImage?.url ?? article.coverImage?.url ?? undefined,
     ogType: "article",
-    // hreflang vi/en khi bài viết có slug tiếng Anh riêng (ARTICLE_RULE_003).
-    // Trang noindex thì không khai hreflang — khai một bản dịch mà mình vừa bảo Google
-    // đừng hiển thị là tín hiệu mâu thuẫn. SEO_RULE_001/002.
-    ...(article.seo?.noIndex
-      ? {}
-      : {
-          languageAlternates: {
-            vi: toArticlePath(article.slug, "vi"),
-            en: toArticlePath(article.slugEn?.trim() || article.slug, "en"),
-          },
-        }),
+    languageAlternates,
   });
 }
 

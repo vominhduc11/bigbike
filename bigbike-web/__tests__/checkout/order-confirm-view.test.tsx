@@ -67,6 +67,23 @@ function view(overrides: Partial<OrderDetail> = {}, locale: "vi" | "en" = "vi") 
 
 beforeEach(() => vi.clearAllMocks());
 
+describe("order confirmation shipping fee", () => {
+  it.each([
+    ["vi", "Phí vận chuyển:"],
+    ["en", "Shipping:"],
+  ] as const)("shows the saved 30,000 VND fee in %s", (locale, label) => {
+    view({ shippingAmount: 30000, totalAmount: 1280000 }, locale);
+    expect(screen.getByText(label).parentElement).toHaveTextContent(
+      locale === "en" ? "30,000 VND" : "30.000 đ",
+    );
+  });
+
+  it("shows the saved zero amount for an older order", () => {
+    view();
+    expect(screen.getByText("Phí vận chuyển:").parentElement).toHaveTextContent("0 đ");
+  });
+});
+
 describe("COD-only order confirmation", () => {
   it("shows the COD next step and no transfer guidance or action", () => {
     view();

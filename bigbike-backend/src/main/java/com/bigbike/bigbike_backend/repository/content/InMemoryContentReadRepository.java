@@ -4,6 +4,7 @@ import com.bigbike.bigbike_backend.domain.catalog.ImageAsset;
 import com.bigbike.bigbike_backend.domain.catalog.PublishStatus;
 import com.bigbike.bigbike_backend.domain.catalog.SeoMeta;
 import com.bigbike.bigbike_backend.domain.content.Article;
+import com.bigbike.bigbike_backend.domain.catalog.SeoIndexPolicy;
 import com.bigbike.bigbike_backend.service.search.StorefrontSearchRules;
 
 import java.time.Instant;
@@ -126,11 +127,14 @@ public class InMemoryContentReadRepository implements ContentReadRepository {
 
     @Override
     public org.springframework.data.domain.Page<Article> listPublishedArticles(
-            String q, Boolean featured, Boolean homeExperience, Pageable pageable, String locale) {
+            String q, Boolean featured, Boolean homeExperience, Pageable pageable, String locale,
+            boolean translatedOnly) {
         List<Article> filtered = articles.stream()
                 .filter(a -> a.publishStatus() == PublishStatus.PUBLISHED)
                 .filter(a -> featured == null || a.featured() == featured)
                 .filter(a -> homeExperience == null || a.homeExperience() == homeExperience)
+                .filter(a -> !translatedOnly || (a.translations() != null && a.translations().en() != null
+                        && SeoIndexPolicy.articleEnglishReady(a.translations().en().title(), a.translations().en().body())))
                 .filter(a -> matchesArticleQuery(a, q))
                 .toList();
         return toSpringPage(filtered, pageable, InMemoryContentReadRepository::articleComparator);

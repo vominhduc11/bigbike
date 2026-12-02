@@ -16,7 +16,7 @@ import type {
 import { useCart } from "@/lib/cart-context";
 import { derivePricing } from "@/lib/pricing";
 import { queryKeys } from "@/lib/query/keys";
-import { formatVndNumber, safeText } from "@/lib/utils/format";
+import { formatVnd, safeText } from "@/lib/utils/format";
 import {
   collectAttributeNames,
   findColorPreviewVariant,
@@ -351,11 +351,11 @@ export function PurchaseSection({
               <div>
                 <p className="m-0 flex flex-wrap items-baseline gap-x-3">
                   <span className="font-body text-a1-title font-bold leading-tight text-brand">
-                    {formatVndNumber(current)} ₫
+                    {formatVnd(current, locale, " ₫")}
                   </span>
                   {showOld ? (
                     <del className="font-body text-a4-content text-muted-foreground">
-                      {formatVndNumber(retail)} ₫
+                      {formatVnd(retail, locale, " ₫")}
                     </del>
                   ) : null}
                 </p>

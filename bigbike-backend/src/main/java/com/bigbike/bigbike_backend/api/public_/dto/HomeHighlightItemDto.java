@@ -13,6 +13,10 @@ public record HomeHighlightItemDto(
         String categorySlug
 ) {
     public static HomeHighlightItemDto from(HomeHighlightEntity e, String lang) {
+        return from(e, lang, false);
+    }
+
+    public static HomeHighlightItemDto from(HomeHighlightEntity e, String lang, boolean localizedSlugs) {
         var product = e.getProduct();
         var category = product.getCategories() == null || product.getCategories().isEmpty()
                 ? null
@@ -20,12 +24,12 @@ public record HomeHighlightItemDto(
         return new HomeHighlightItemDto(
                 e.getSlot(),
                 product.getId(),
-                product.getSlug(),
+                localizedSlugs ? pick(product.getSlug(), product.getSlugEn(), lang) : product.getSlug(),
                 pick(product.getName(), product.getNameEn(), lang),
                 product.getImageUrl(),
                 category == null ? null : category.getId(),
                 category == null ? null : pick(category.getName(), category.getNameEn(), lang),
-                category == null ? null : category.getSlug()
+                category == null ? null : localizedSlugs ? pick(category.getSlug(), category.getSlugEn(), lang) : category.getSlug()
         );
     }
 

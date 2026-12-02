@@ -58,29 +58,15 @@ public class AdminMenuService {
     // menu_icon_url chỉ là dữ liệu legacy và không còn được dùng để render menu.
     private static final String CATEGORY_VI_URL_PREFIX = "/danh-muc/";
     private static final String CATEGORY_EN_URL_PREFIX = "/categories/";
-    private String resolveMenuIconUrl(MenuItemEntity item) {
-        Optional<CategoryEntity> linkedCategory = resolveLinkedCategory(item);
-        if ("CATEGORY".equalsIgnoreCase(item.getTargetType())) {
-            // A deleted/stale category link must not fall back to a legacy URL or icon map.
-            return linkedCategory.map(this::rootCategoryImageUrl).orElse(null);
-        }
-
-        String url = item.getUrl();
-        if (url == null || url.isBlank()) return null;
-        String path = normalizeStorefrontUrl(url);
-        int q = path.indexOf('?');
-        if (q != -1) path = path.substring(0, q);
-        boolean englishPath = path.startsWith(CATEGORY_EN_URL_PREFIX);
-        String prefix = englishPath ? CATEGORY_EN_URL_PREFIX : CATEGORY_VI_URL_PREFIX;
-        if (!path.startsWith(prefix)) return null;
-        String slug = path.substring(prefix.length());
-        if (slug.endsWith("/")) slug = slug.substring(0, slug.length() - 1);
-        if (slug.isBlank()) return null;
-
-        Optional<CategoryEntity> category = englishPath
-                ? categoryRepo.findBySlugEn(slug.toLowerCase(Locale.ROOT))
-                : categoryRepo.findBySlug(slug.toLowerCase(Locale.ROOT));
-        return category.map(this::rootCategoryImageUrl).orElse(null);
+    private static final java.util.regex.Pattern CATEGORY_MENU_PATH = java.util.regex.Pattern.compile(
+            "^/(?:en/)?(danh-muc|categories)/([a-zA-Z0-9-]+)/?([?#].*)?$");
+    private Optional<CategoryEntity> resolveCategoryPath(String normalizedUrl) {
+        if (normalizedUrl == null) return Optional.empty();
+        var matcher = CATEGORY_MENU_PATH.matcher(normalizedUrl);
+        if (!matcher.matches()) return Optional.empty();
+        String slug = matcher.group(2).toLowerCase(Locale.ROOT);
+        if ("danh-muc".equals(matcher.group(1))) return categoryRepo.findBySlug(slug);
+        return categoryRepo.findBySlugEn(slug).or(() -> categoryRepo.findBySlug(slug));
     }
 
     private String rootCategoryImageUrl(CategoryEntity category) {
@@ -90,9 +76,7 @@ public class AdminMenuService {
     }
 
     private String categoryUrl(CategoryEntity category, String lang) {
-        if ("en".equalsIgnoreCase(lang)
-                && category.getSlugEn() != null
-                && !category.getSlugEn().isBlank()) {
+        if ("en".equalsIgnoreCase(lang) && category.getSlugEn() != null && !category.getSlugEn().isBlank()) {
             return CATEGORY_EN_URL_PREFIX + category.getSlugEn() + "/";
         }
         return CATEGORY_VI_URL_PREFIX + category.getSlug() + "/";
@@ -158,22 +142,24 @@ public class AdminMenuService {
         return categoryRepo.findById(item.getTargetId());
     }
 
-    // Category-linked items resolve their label dynamically per lang (VI name vs EN name)
-    // instead of using the stored label/label_en columns. Falls back to the stored label if the
-    // linked category was since deleted, so a stale link never breaks the menu.
-    private String resolveDisplayLabel(MenuItemEntity item, String lang) {
-        return resolveLinkedCategory(item)
-                .map(cat -> pick(cat.getName(), cat.getNameEn(), lang))
-                .orElseGet(() -> pick(item.getLabel(), item.getLabelEn(), lang));
-    }
-
-    // Category-linked items resolve their URL dynamically per lang (VI slug vs EN slug) instead
-    // of using the stored url column. Falls back to the stored url if the linked category was
-    // since deleted, so a stale link never breaks the menu.
-    private String resolveDisplayUrl(MenuItemEntity item, String lang) {
-        return resolveLinkedCategory(item)
-                .map(cat -> categoryUrl(cat, lang))
-                .orElseGet(() -> normalizeStorefrontUrl(item.getUrl()));
+    private PublicMenuItemResponse toPublicItem(MenuItemEntity item, String lang) {
+        boolean linked = "CATEGORY".equalsIgnoreCase(item.getTargetType());
+        String url = normalizeStorefrontUrl(item.getUrl());
+        var category = linked ? resolveLinkedCategory(item) : resolveCategoryPath(url);
+        String label = pick(item.getLabel(), item.getLabelEn(), lang);
+        if (category.isPresent()) {
+            CategoryEntity value = category.get();
+            if (linked || ("en".equalsIgnoreCase(lang) && (item.getLabelEn() == null || item.getLabelEn().isBlank()))) {
+                label = pick(value.getName(), value.getNameEn(), lang);
+            }
+            var match = CATEGORY_MENU_PATH.matcher(url == null ? "" : url);
+            String suffix = !linked && match.matches() && match.group(3) != null ? match.group(3) : "";
+            url = categoryUrl(value, lang) + suffix;
+        }
+        return new PublicMenuItemResponse(
+                item.getId(), item.getParentId(), label, url,
+                item.getSortOrder(), item.isOpenInNewTab(), item.getCssClass(),
+                category.map(this::rootCategoryImageUrl).orElse(null));
     }
 
     // Admin reads (list/detail/create/update) show the same live-resolved label/url as the
@@ -603,11 +589,7 @@ public class AdminMenuService {
         List<PublicMenuItemResponse> items = activeById.values().stream()
                 .filter(i -> isAncestorChainActive(i, activeById))
                 .sorted(Comparator.comparingInt(MenuItemEntity::getSortOrder))
-                .map(i -> new PublicMenuItemResponse(
-                        i.getId(), i.getParentId(), resolveDisplayLabel(i, lang),
-                        resolveDisplayUrl(i, lang),
-                        i.getSortOrder(), i.isOpenInNewTab(), i.getCssClass(),
-                        resolveMenuIconUrl(i)))
+                .map(i -> toPublicItem(i, lang))
                 .toList();
 
         return new PublicMenuResponse(menu.getLocation(), menu.getName(), items);

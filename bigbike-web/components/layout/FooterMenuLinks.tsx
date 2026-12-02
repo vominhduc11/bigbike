@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "@/i18n/StorefrontLink";
-import { useLocale } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 import { Minus, Plus } from "lucide-react";
 import { useState, useSyncExternalStore, type ReactNode } from "react";
 import {
@@ -149,6 +149,7 @@ function renderLink(item: { href: string; label: string }, locale: string) {
 export function FooterMenuLinks() {
   const locale = useLocale();
   const policies = getPolicyLinks(locale);
+  const sitemap = useTranslations("Sitemap");
 
   return (
     <ul data-footer-policy-list className="m-0 flex list-none flex-col gap-1 p-0">
@@ -157,6 +158,7 @@ export function FooterMenuLinks() {
           {renderLink(item, locale)}
         </li>
       ))}
+      <li>{renderLink({ href: "/so-do-trang-web/", label: sitemap("title") }, locale)}</li>
     </ul>
   );
 }

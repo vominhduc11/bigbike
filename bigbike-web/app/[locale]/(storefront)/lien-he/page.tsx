@@ -27,7 +27,7 @@ export async function generateMetadata({ params }: ContactPageProps): Promise<Me
   setRequestLocale(locale);
   const t = await getTranslations("StaticPage");
   return buildPublicMetadata({
-    title: t("contactTitle"),
+    title: t("contactSeoTitle"),
     description: t("contactDescription"),
     canonicalPath: toPagePath("lien-he", locale),
     locale,
@@ -71,6 +71,7 @@ export default async function ContactPage({ params }: ContactPageProps) {
       showHero={false}
       mainClassName="pb-10 bb-contact-page"
     >
+      <h1 className="sr-only">{title}</h1>
       <ContactMap contact={contact} />
       <Container>
         <ContactPageContent contact={contact} />

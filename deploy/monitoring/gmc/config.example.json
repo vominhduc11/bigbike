@@ -5,6 +5,14 @@
       "url": "https://bigbike.vn/product/tai-nghe-bluetooth-intercom-scs-s13/",
       "marker": "SCS-S13"
     },
-    "feed": {"url": "https://bigbike.vn/google-merchant.xml"}
+    "feed": {"url": "https://bigbike.vn/google-merchant.xml"},
+    "article": {
+      "url": "https://bigbike.vn/tin-tuc/quan-ao-bao-ho-xe-may/",
+      "marker": "7 loại quần áo bảo hộ xe máy"
+    },
+    "sitemap": {
+      "url": "https://bigbike.vn/sitemap.xml",
+      "marker": "https://bigbike.vn/sp/"
+    }
   }
 }

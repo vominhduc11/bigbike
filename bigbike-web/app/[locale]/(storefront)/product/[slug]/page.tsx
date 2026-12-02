@@ -6,7 +6,7 @@ import { getResilientProductBySlug } from "@/lib/api/resilient-product";
 
 import { AltSlugRegistrar } from "@/components/i18n/AltSlugProvider";
 import { ProductView } from "@/components/catalog/ProductView";
-import { listCategories, listPublicSettings } from "@/lib/api/public-api";
+import { getProductBySlug, listCategories, listPublicSettings } from "@/lib/api/public-api";
 import {
   buildBreadcrumbJsonLd,
   buildFaqPageJsonLd,
@@ -14,7 +14,7 @@ import {
   buildVideoObjectsJsonLd,
   serializeJsonLd,
 } from "@/lib/seo/json-ld";
-import { buildPublicMetadata } from "@/lib/seo/metadata";
+import { buildPublicMetadata, resolveLanguageAlternates } from "@/lib/seo/metadata";
 import { safeArray } from "@/lib/utils/format";
 import { toLegacyProductPath, toProductPath } from "@/lib/utils/routes";
 import { isValidSlug } from "@/lib/utils/slug";
@@ -55,28 +55,22 @@ export async function generateMetadata({ params }: ProductDetailPageProps): Prom
       noIndex: true,
     });
   }
-  const preferredSlug = locale === "en" ? product.slugEn?.trim() || product.slug : product.slug;
-  const canonicalPath = toProductPath(preferredSlug, locale);
+  const noIndex = product.seo?.noIndex === true;
+  const paths = {
+    vi: toProductPath(product.slug, "vi"),
+    en: toProductPath(product.slugEn?.trim() || product.slug, "en"),
+  };
+  const languageAlternates = await resolveLanguageAlternates(locale, noIndex, paths, (other) =>
+    getProductBySlug(product.slug, other),
+  );
   return buildPublicMetadata({
     title: product.seo?.title ?? product.name,
     description: product.seo?.description ?? product.shortDescription ?? product.name,
-    canonicalPath,
+    canonicalPath: paths[locale],
     locale,
     ogImage: product.seo?.ogImage?.url ?? product.image?.url ?? undefined,
-    // Cờ "cho Google hiển thị" đã resolve theo locale ở backend (SeoIndexPolicy):
-    // lang=vi → cờ VI; lang=en → cờ EN HOẶC bản EN chưa đủ nội dung. SEO_RULE_001/002.
-    noIndex: product.seo?.noIndex ?? false,
-    // hreflang vi/en khi sản phẩm có slug tiếng Anh riêng (PRODUCT_RULE_003) — trang EN
-    // thật nằm ở /en/product/{slugEn}/. Không khai hreflang khi trang này noindex: khai
-    // một bản dịch mà mình vừa bảo Google đừng hiển thị là tín hiệu mâu thuẫn.
-    ...(product.seo?.noIndex
-      ? {}
-      : {
-          languageAlternates: {
-            vi: toProductPath(product.slug, "vi"),
-            en: toProductPath(product.slugEn?.trim() || product.slug, "en"),
-          },
-        }),
+    noIndex,
+    languageAlternates,
   });
 }
 

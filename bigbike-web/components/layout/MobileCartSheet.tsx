@@ -247,7 +247,7 @@ export function MobileCartSheet() {
                       inputLabel={t("quantityAria", { name: item.productName })}
                     />
                     <strong className="ml-auto whitespace-nowrap font-body text-a4-content tabular-nums text-brand-on-dark">
-                      {formatVnd(item.lineTotal)}
+                      {formatVnd(item.lineTotal, locale)}
                     </strong>
                   </div>
                 </article>
@@ -261,14 +261,14 @@ export function MobileCartSheet() {
             <div className="flex flex-wrap items-baseline justify-between gap-2">
               <span className="font-body text-a4-content">{tCart("total")}</span>
               <strong className="ml-auto whitespace-nowrap font-body text-a2-page tabular-nums">
-                {formatVnd(cart?.totals.totalAmount ?? 0)}
+                {formatVnd(cart?.totals.totalAmount ?? 0, locale)}
               </strong>
             </div>
             <p className="mb-3 mt-1 flex items-center gap-2 font-body text-a5-meta text-[var(--bb-text-inverse-secondary)]">
               <Truck size={16} className="shrink-0" aria-hidden />
               <span>{tCart("shipping")}</span>
               <span className="ml-auto whitespace-nowrap tabular-nums">
-                {formatVnd(cart?.totals.shippingAmount ?? 0)}
+                {formatVnd(cart?.totals.shippingAmount ?? 0, locale)}
               </span>
             </p>
             {unavailable ? (

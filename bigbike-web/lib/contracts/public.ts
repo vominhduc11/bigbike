@@ -102,6 +102,8 @@ export type HomeSlider = {
    * This is the only supported banner navigation target.
    */
   productLink?: string | null;
+  productPath?: string | null;
+  localizedProductImage?: ImageAsset | null;
   /**
    * Legacy/imported field retained for response compatibility. It is not used
    * for banner navigation.

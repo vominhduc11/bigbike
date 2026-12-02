@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, type MouseEvent } from "react";
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 import Image from "next/image";
 import type { HomeVideo } from "@/lib/contracts/public";
 import { resolveMediaUrl, safeText } from "@/lib/utils/format";
@@ -17,6 +17,9 @@ export function VideoCard({
   compact?: boolean;
 }) {
   const tA = useTranslations("A11y");
+  const locale = useLocale();
+  const tHome = useTranslations("Home");
+  const useLocalizedPoster = locale === "en" && !compact;
   // title = tiêu đề THẬT (rỗng nếu video chưa nhập tiêu đề) → footer để trống nhưng
   // vẫn giữ chiều cao, không in chữ "Video" placeholder gây mất chuyên nghiệp.
   // ariaTitle = giá trị dùng cho alt/aria-label, luôn có nội dung để đọc màn hình hiểu.
@@ -34,7 +37,7 @@ export function VideoCard({
   }
 
   const [thumbIdx, setThumbIdx] = useState(0);
-  const thumbSrc = thumbIdx < thumbUrls.length ? thumbUrls[thumbIdx] : null;
+  const thumbSrc = !useLocalizedPoster && thumbIdx < thumbUrls.length ? thumbUrls[thumbIdx] : null;
 
   return (
     <button
@@ -66,10 +69,13 @@ export function VideoCard({
           />
         ) : (
           <div
-            className="absolute inset-0 flex flex-col items-center justify-center gap-2.5 bg-brand"
+            className="absolute inset-0 flex flex-col items-center justify-start gap-2.5 bg-brand pt-6"
             aria-hidden="true"
           >
-            <span className="font-body text-a3-section font-bold text-white/80">BIGBIKE</span>
+            <span className="font-body text-a3-section font-bold text-white">BIGBIKE</span>
+            {useLocalizedPoster ? (
+              <span className="text-a5-meta text-white">{tHome("videoLanguage")}</span>
+            ) : null}
           </div>
         )}
         <PlayIcon />

@@ -34,25 +34,27 @@ export function CartSummary({
 
           <div className="flex justify-between gap-4 border-b border-border py-4">
             <span>{t("subtotal")}</span>
-            <strong>{formatVnd(cart.totals.subtotalAmount)}</strong>
+            <strong>{formatVnd(cart.totals.subtotalAmount, locale)}</strong>
           </div>
 
           {cart.totals.discountAmount > 0 && (
             <div className="flex justify-between gap-4 border-b border-border py-4">
               <span>{t("discount")}</span>
-              <strong className="text-brand">-{formatVnd(cart.totals.discountAmount)}</strong>
+              <strong className="text-brand">
+                -{formatVnd(cart.totals.discountAmount, locale)}
+              </strong>
             </div>
           )}
 
           <div className="flex justify-between gap-4 border-b border-border py-4">
             <span>{t("shipping")}</span>
-            <strong>{formatVnd(cart.totals.shippingAmount)}</strong>
+            <strong>{formatVnd(cart.totals.shippingAmount, locale)}</strong>
           </div>
 
           <div className="flex flex-wrap items-baseline justify-between gap-4 py-6">
             <strong className="font-body text-a3-section">{t("total")}</strong>
             <strong className="font-body text-a2-page text-brand">
-              {formatVnd(cart.totals.totalAmount)}
+              {formatVnd(cart.totals.totalAmount, locale)}
             </strong>
           </div>
 
@@ -80,7 +82,7 @@ export function CartSummary({
               {t("total")}
             </p>
             <strong className="block whitespace-nowrap font-body text-a3-section text-brand">
-              {formatVnd(cart.totals.totalAmount)}
+              {formatVnd(cart.totals.totalAmount, locale)}
             </strong>
           </div>
           {disabled ? (

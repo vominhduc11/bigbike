@@ -34,10 +34,11 @@ public class PublicSliderController {
     @GetMapping("/sliders")
     public ResponseEntity<ApiDataResponse<List<PublicSliderResponse>>> listSliders(
             @RequestParam(defaultValue = "home") @Pattern(regexp = LOCATION_REGEX, message = "Invalid location.") String location,
+            @RequestParam(defaultValue = "vi") @Pattern(regexp = "vi|en") String lang,
             HttpServletRequest request
     ) {
-        List<PublicSliderResponse> body = sliderReadService.listActiveByLocation(location).stream()
-                .map(PublicSliderResponse::from)
+        List<PublicSliderResponse> body = sliderReadService.listActiveByLocation(location, lang).stream()
+                .map(slider -> PublicSliderResponse.from(slider, lang))
                 .toList();
         return ResponseEntity.ok()
                 .cacheControl(SLIDER_CACHE)

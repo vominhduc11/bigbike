@@ -134,6 +134,8 @@ export function AnalyticsRuntime() {
   }, [pathname]);
 
   useEffect(() => {
+    if (!pathname.includes("/product/")) return;
+
     const observed = new WeakSet<Element>();
     const intersection = new IntersectionObserver(
       (entries) => {

@@ -1,5 +1,5 @@
 [Unit]
-Description=BigBike three URL monitor (external host only)
+Description=BigBike storefront monitor (external host only)
 Wants=network-online.target
 After=network-online.target
 

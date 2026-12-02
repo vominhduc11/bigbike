@@ -37,7 +37,7 @@
     "heroTitleEn": null,
     "seoTitle": "Chính sách cung cấp dịch vụ, đổi trả và hoàn tiền | BigBike",
     "seoTitleEn": "Service Provision, Returns and Refunds Policy | BigBike",
-    "seoDescription": null,
+    "seoDescription": "Xem điều kiện, thời hạn và các bước giao hàng, đổi trả sản phẩm và hoàn tiền khi mua đồ bảo hộ tại BigBike.",
     "seoDescriptionEn": "BigBike returns and exchanges policy: eligibility, 1-day and 7-day request periods, shipping fees and processing steps.",
     "seoCanonicalUrl": "https://bigbike.vn/chinh-sach/chinh-sach-doi-tra-hang/"
   },
@@ -49,8 +49,8 @@
     "bodyEn": "<h2>1. Purpose and scope of collection.</h2>\n<p>The data collected on the website includes the customer's full name, email, phone number and address. We require customers to provide this information when requesting advice or purchasing a product so that we can contact them to confirm their request on the website and protect consumers' interests.</p>\n<p>Customers are responsible for keeping their information, email account and all service activities under the information they provide secure.</p>\n<h2>2. Use of information.</h2>\n<p>We use the information customers provide to:</p>\n<ul><li>Contact customers to confirm orders and deliver goods when receiving their requests;</li><li>Provide product information when customers request it;</li><li>Send marketing and promotional emails about the goods we sell;</li><li>Send notices about activities on the website;</li><li>Contact users and resolve issues in special circumstances;</li><li>Not use users' personal information beyond confirmation and contact related to transactions;</li><li>Respond to requests from judicial authorities, including the procuracy, courts and investigating police, relating to a customer's violation of the law.</li></ul>\n<h2>3. Data retention.</h2>\n<p>Customers' personal data is stored until they request its deletion by the website administrators. In all other circumstances, customers' personal information is kept confidential on our servers.</p>\n<h2>4. People or organizations that may access personal information.</h2>\n<ul><li>Website administrators.</li><li>The customer who owns that personal information.</li><li>Competent Vietnamese law enforcement authorities.</li><li>Partners involved in your transaction, such as delivery providers.</li></ul>\n<h2>5. Address of the organization collecting and managing personal information.</h2>\n<p>HỘ KINH DOANH BIGBIKE.VN - BẢO HỘ MÔ TÔ</p>\n<p>Address: 79/30/52 Âu Cơ, Hòa Bình Ward, Ho Chi Minh City, Vietnam</p>\n<p>Hotline: 0906 902 404 - 0764 640 679 Email: bigbikevnshop@gmail.com</p>\n<h2>6. Ways and tools for users to access and correct their personal data.</h2>\n<ul><li>Customers may check, update, correct or delete their personal information by contacting the website administrators to do so.</li><li>Customers may complain about the privacy policy by contacting the website administrators. When receiving this feedback, we verify the information and, if the customer's report is correct, take appropriate action according to the severity of the issue.</li></ul>\n<h2>7. Receiving and resolving consumer complaints.</h2>\n<ul><li>If customers find that their personal information has been used for an incorrect purpose or beyond the stated scope, they may call 0906 902 404 - 0764 640 679 or email bigbikevnshop@gmail.com to complain and provide relevant evidence to the administrators.</li><li>The administrators commit to responding immediately or, at the latest, within 24 working hours of receiving the complaint.</li></ul>",
     "heroTitle": null,
     "heroTitleEn": null,
-    "seoTitle": "Chính sách bảo mật | BigBike",
-    "seoTitleEn": "Privacy Policy | BigBike",
+    "seoTitle": "Chính sách bảo mật thông tin khách hàng | BigBike",
+    "seoTitleEn": "BigBike Customer Data and Privacy Policy",
     "seoDescription": "Chính sách bảo mật thông tin khách hàng tại BigBike.vn. Cam kết bảo vệ dữ liệu cá nhân.",
     "seoDescriptionEn": "BigBike's commitment to protecting customer personal information and privacy.",
     "seoCanonicalUrl": "https://bigbike.vn/chinh-sach/chinh-sach-bao-mat-thong-tin/"
@@ -77,8 +77,8 @@
     "bodyEn": "<h2>1. Listed prices</h2>\n<ul><li>Prices of goods/services on the website include value-added tax (VAT) in accordance with the law.</li><li>Listed prices exclude shipping. Orders placed on the website have a flat shipping fee of VND 30,000 per order, shown at checkout.</li></ul>\n<h2>2. Additional charges</h2>\n<ul><li>The website does not charge packaging or order-processing fees.</li></ul>\n<h2>3. Transparency principles</h2>\n<ul><li>All information about prices and service charges is published openly and transparently so customers can compare and make purchasing decisions easily.</li><li>If the listed price differs from the actual price at checkout, the website clearly explains the reason and each charge.</li></ul>\n<h2>4. Payment arrangements</h2>\n<ul><li>Customers pay the total amount, including the price of goods/services with VAT and shipping charges.</li></ul>",
     "heroTitle": null,
     "heroTitleEn": null,
-    "seoTitle": "Chính sách về giá | BigBike",
-    "seoTitleEn": "Pricing Policy | BigBike",
+    "seoTitle": "Chính sách về giá và chi phí đặt hàng | BigBike",
+    "seoTitleEn": "Pricing, VAT and Order Charges | BigBike",
     "seoDescription": "Giá đã gồm VAT, phí vận chuyển và các khoản phí được công bố trước khi khách xác nhận đặt hàng tại BigBike.",
     "seoDescriptionEn": "BigBike prices include VAT. Shipping and any special charges are disclosed before you confirm your order.",
     "seoCanonicalUrl": null
@@ -134,9 +134,9 @@
     "heroTitle": null,
     "heroTitleEn": null,
     "seoTitle": "Chính sách thanh toán | BigBike",
-    "seoTitleEn": "Payment Policy | BigBike",
+    "seoTitleEn": "Payment Methods and Purchase Support | BigBike",
     "seoDescription": "Phương thức thanh toán khi nhận hàng, thanh toán tại cửa hàng và kênh hỗ trợ mua hàng của BigBike.",
-    "seoDescriptionEn": "Cash on delivery, in-store payment and purchase support from BigBike.",
+    "seoDescriptionEn": "See BigBike’s in-store payment methods, cash on delivery and the channels available for purchase support.",
     "seoCanonicalUrl": null
   }
 }

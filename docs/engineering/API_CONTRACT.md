@@ -138,7 +138,7 @@ Status: `CONFIRMED_FROM_CODE` — `PublicCacheHeaderFilter.java`, `SecurityConfi
 |---|---|---|---|---|---|
 | `GET` | `/api/v1/search-suggest` | Lightweight typeahead product/article suggestions. `q` is required after trim and has at most 100 characters; accepts optional `limit`, and `lang=vi|en` (default `vi`). Matching and displayed text follow `lang`, with field-level fallback to Vietnamese. Product/article items retain canonical `slug` plus optional `slugEn` so the storefront can build the correct localized URL. Product suggestions use the same customer search scope, word-boundary matching, coverage and relevance order as `GET /api/v1/products?q=...`. The final query word is the word the customer is still typing and matches by **word prefix**, so results narrow monotonically and never collapse to empty mid-typing (`kom` ⊇ `komi` ⊇ `komine`). Article matching follows the same word-boundary/prefix rule as products, is accent-insensitive and treats `%`, `_`, `\\` literally. | `ApiDataResponse<SearchPayload>` | `OWNER_CONFIRMED_2026-09-07` | `SEARCH_RULE_001`–`SEARCH_RULE_004`, `PublicSearchController.java`, `GlobalSearchService.java` |
 | `GET` | ~~`/api/v1/address/provinces`~~ + ~~`/api/v1/address/provinces/{provinceCode}/wards`~~ | **REMOVED (2026-07-15, AUD-056, owner decision #8 — không có mobile/client ngoài).** Web dùng dữ liệu tích hợp sẵn `VN_PROVINCES` (`vn-address-data.ts`), backend không còn API địa chỉ. | — | `REMOVED` | commit gỡ `VnAddressController.java` |
-| `GET` | `/api/v1/sliders?location=home` | Trả các homepage slider đang active theo `sortOrder`. Mỗi item có `desktopImage` và `mobileImage`; `mobileImage` là tùy chọn (`ImageAsset` hoặc `null`). Storefront dùng `mobileImage.url` dưới 768px khi có, nếu không dùng `desktopImage.url`. | `ApiDataResponse<List<PublicSliderResponse>>` | `OWNER_CONFIRMED_2026-07-30` | `PublicSliderController.java`, `PublicSliderResponse.java`, `HeroSlider.tsx` |
+| `GET` | `/api/v1/sliders?location=home&lang=vi\|en` | Trả các banner đang active theo `sortOrder`. `mobileImage` là tùy chọn. Trả thêm `productPath` chuẩn theo ngôn ngữ và `localizedProductImage` khi bản EN có tên cùng ảnh sản phẩm nguồn. Bản EN dựng nội dung từ tên và ảnh sản phẩm để chữ tiếng Việt trong ảnh banner gốc không xuất hiện. Bản VI tiếp tục dùng banner desktop/mobile đã đặt. | `ApiDataResponse<List<PublicSliderResponse>>` | `SEO_RULE_017` | `PublicSliderController.java`, `PublicSliderResponse.java`, `HeroSlider.tsx` |
 | `POST` | `/api/v1/customer/auth/register` | Email/phone + password registration. Body accepts `email`, optional `phone`, `password`, `firstName`, `lastName`, required `privacyConsent=true`, and required `privacyPolicyLocale` (`vi` or `en`); at least email or phone must be present. A supplied phone accepts spaces, dots, hyphens, parentheses and `+84`/`84`, then must normalize to a ten-digit Vietnamese mobile number beginning `03`, `05`, `07`, `08` or `09`; storage and response use local `0…`. The storefront form requires this phone, while the endpoint remains compatible with existing phone-omitting callers. The server records policy version `2026-08-27` and acceptance time. | `ApiDataResponse<CustomerAuthResponse>` | `OWNER_CONFIRMED_2026-09-01` | `CustomerAuthController.java`, `CustomerRegisterRequest.java`, `CustomerAuthService.register`, `CUSTOMER_RULE_011`, `CUSTOMER_RULE_012` |
 | `POST` | `/api/v1/customer/auth/login` | Email/phone + password login. Phone login accepts the same legacy display formats and canonicalizes identity lookup. Body accepts optional `remember` (boolean, default `false`) controlling session lifetime. A rate-limit rejection returns `429 RATE_LIMIT_EXCEEDED` and `Retry-After`; clients must show the retry period rather than treating it as an incorrect password. | `ApiDataResponse<CustomerAuthResponse>` | `OWNER_CONFIRMED_2026-09-01` | `CustomerAuthController.java`, `CustomerAuthService.login`, `RateLimitExceededException.java` |
 | `POST` | `/api/v1/customer/auth/verify-email` | Verify email token from request param | `ApiDataResponse<{verified:true}>` | `CONFIRMED_FROM_CODE` | `CustomerAuthController.java` |
@@ -455,6 +455,8 @@ Status: `OWNER_CONFIRMED_2026-09-20` — `ARTICLE_RULE_004`.
 `GET /api/v1/articles?q=...` accepts the same trimmed maximum length of 100 characters as product search. It matches only the public article title in the active locale (`title` or `title_en`) without Vietnamese accents and without case sensitivity, using the **same word-boundary rule as product search**, with the final query word matched by word prefix (`SEARCH_RULE_002`). It does not match slug, body, SEO description, excerpt or author fields. `%`, `_` and `\\` are literal input, never SQL wildcard syntax. The SQL predicate remains a substring prefilter and the word-boundary rule is applied in the service layer, so PostgreSQL and the H2 test profile agree. The header typeahead and the full `/tim-kiem` page call this endpoint with the active locale; the full page renders matching articles below product results. Status: `OWNER_CONFIRMED_2026-09-20` — `SEARCH_RULE_004`.
 
 ### Article list — `GET /api/v1/articles` query param `homeExperience` (V272)
+
+`GET /api/v1/articles?lang=en&translatedOnly=true` chỉ trả bài đã xuất bản có tiêu đề và nội dung tiếng Anh. Điều kiện áp dụng trước khi tính phân trang. Trang chủ và danh sách Tin tức EN dùng bộ lọc này theo `SEO_RULE_017`. Khi không bật tham số, hoặc khi đọc tiếng Việt, kết quả tiếp tục theo quy tắc đọc hiện hành. Truy cập chi tiết và quyền lập chỉ mục tiếp tục do `SEO_RULE_001/002` quyết định.
 
 `GET /api/v1/articles` — public, no auth. Accepts an optional boolean query param `homeExperience`:
 
@@ -1847,11 +1849,15 @@ Status: `OWNER_CONFIRMED_2026-08-29` + `CONFIRMED_FROM_CODE` — `AdminMenuServi
 
 ### Category `introContent` — khối giới thiệu ĐẦU trang danh mục (admin-editable)
 
+Theo SEO_RULE_015, bảy liên kết trong phần giới thiệu của ba danh mục EN được đối chiếu với slug hiện hành của danh mục đích. V1099 cập nhật đúng thuộc tính `href` cũ đã xác minh và giữ phần HTML còn lại theo CATEGORY_RULE_008.
+
 Field `introContent` (cột `intro_content` + `intro_content_en`; **đổi tên từ `content_bottom`/`contentBottom`
 qua `V290`** — tên cũ là di sản WP ACF khi nội dung nằm dưới lưới) là **khối giới thiệu hiển thị ở ĐẦU
 trang danh mục** (`bigbike-web` render `introContent` ở `beforeGridNode`, phía trên lưới sản phẩm — thay
 cho `description` trước đây). Field `description`/`description_en` **không còn render trên trang**, chỉ còn
-là nguồn fallback cho SEO meta description. Tên cột cũ của Category không liên
+là nguồn dự phòng cho SEO meta description. Khi mô tả SEO và `description` đều trống, web lấy đoạn
+`.bb-ci-body` trong `introContent` trước khi dùng câu có tên danh mục theo `SEO_RULE_009`.
+Tên cột cũ của Category không liên
 quan đến Product: `product.contentBottom` đã bị gỡ cùng hai cột sản phẩm ở V151.
 
 **Hiển thị/SEO (phiếu 2026-10-22, `SEO_RULE_013/014`):** intro chỉ render một lần trong HTML server;
@@ -2299,6 +2305,9 @@ The backend validates that every selected product exists and is `PUBLISHED`. A s
 `expectedVersion` returns `409 CONCURRENT_MODIFICATION`; the client must reload the
 configuration before submitting again. The public
 `GET /api/v1/home/category-highlights` contract remains an unversioned slot array.
+Trong luồng công khai, `productSlug` và `categorySlug` dùng slug ưu tiên của ngôn ngữ yêu cầu để các liên kết đi thẳng tới trang đích. Màn quản trị tiếp tục nhận slug gốc.
+
+Bộ menu công khai chuẩn hóa cả liên kết tự nhập nếu nó khớp chính xác một đường dẫn danh mục nội bộ. Nhãn tùy chỉnh và tham số URL được giữ. Bản EN thiếu nhãn tùy chỉnh ưu tiên tên tiếng Anh của danh mục.
 Evidence: `AdminHomeHighlightsController.java`, `HomeHighlightsService.java`,
 `HomeHighlightsConfigEntity.java`, migration `V362__add_home_highlights_config_version.sql`.
 

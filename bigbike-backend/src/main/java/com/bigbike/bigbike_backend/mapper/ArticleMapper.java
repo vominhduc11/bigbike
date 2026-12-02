@@ -46,14 +46,7 @@ public interface ArticleMapper {
                 entity.getSlugEn(),
                 pick(entity.getTitle(), entity.getTitleEn(), locale),
                 pick(entity.getBody(), entity.getBodyEn(), locale),
-                toImageAsset(
-                        entity.getCoverImageId(),
-                        entity.getCoverImageUrl(),
-                        entity.getCoverImageAlt(),
-                        entity.getCoverImageWidth(),
-                        entity.getCoverImageHeight(),
-                        entity.getCoverImageMimeType()
-                ),
+                articleCover(entity, locale),
                 toImageAsset(null, entity.getProductImageUrl(), entity.getProductImageAlt(), null, null, null),
                 entity.getPublishStatus(),
                 entity.isFeatured(),
@@ -82,6 +75,14 @@ public interface ArticleMapper {
                 entity.getUpdatedAt(),
                 includeTranslations ? entity.getBodyBlocks() : null
         );
+    }
+
+    private ImageAsset articleCover(ArticleEntity entity, String locale) {
+        if ("en".equals(locale) && entity.getCoverImageUrlEn() != null && !entity.getCoverImageUrlEn().isBlank()) {
+            return toImageAsset(null, entity.getCoverImageUrlEn(), entity.getCoverImageAltEn(), null, null, null);
+        }
+        return toImageAsset(entity.getCoverImageId(), entity.getCoverImageUrl(), entity.getCoverImageAlt(),
+                entity.getCoverImageWidth(), entity.getCoverImageHeight(), entity.getCoverImageMimeType());
     }
 
     private String pick(String base, String en, String locale) {

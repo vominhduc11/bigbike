@@ -15,7 +15,7 @@ import { safeText } from "@/lib/utils/format";
 import { sanitizeRichHtml } from "@/lib/utils/html";
 import { stripHtmlTags } from "@/lib/utils/text";
 import { makeSlugThumbnailFallback, resolveWpUploadUrl } from "@/lib/utils/wp-media";
-import { toArticleListPath, toCanonicalUrl, toHomePath } from "@/lib/utils/routes";
+import { toArticleListPath, toArticlePath, toCanonicalUrl, toHomePath } from "@/lib/utils/routes";
 import type { Locale } from "@/i18n/locale";
 import { ArticleImage } from "../ArticleImage";
 import { ArticleTableOfContents } from "./ArticleTableOfContents";
@@ -52,9 +52,10 @@ export function ArticleView({
       }
     : { url: BLOG_THUMBNAIL, width: 870, height: 490 };
 
-  const legacyShareUrl = toCanonicalUrl(`/tin-tuc/${article.slug}.html`);
-  const facebookShareHref = `http://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(legacyShareUrl)}`;
-  const twitterShareHref = `http://twitter.com/intent/tweet?text=${encodeURIComponent(legacyShareUrl)}`;
+  const shareSlug = locale === "en" ? article.slugEn?.trim() || article.slug : article.slug;
+  const shareUrl = toCanonicalUrl(toArticlePath(shareSlug, locale));
+  const facebookShareHref = `https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(shareUrl)}`;
+  const twitterShareHref = `https://x.com/intent/tweet?url=${encodeURIComponent(shareUrl)}`;
 
   const heroBreadcrumb: PageHeroCrumb[] = [
     { label: "Bigbike.vn", href: toHomePath(locale as "vi" | "en") },

@@ -100,7 +100,7 @@ export default async function HomePage({ params }: HomePageProps) {
     homeVideosResult,
     homeHighlightsResult,
   ] = await Promise.all([
-    listHomeSliders(),
+    listHomeSliders(locale),
     listCategories({
       page: 1,
       size: 100,
@@ -112,12 +112,19 @@ export default async function HomePage({ params }: HomePageProps) {
     listArticles({
       page: 1,
       homeExperience: true,
+      translatedOnly: locale === "en",
       size: 3,
       sort: "publishedAt:desc",
       lang: locale,
     }),
     // Dự phòng khi admin chưa chọn bài nào: 3 bài viết mới nhất (sau khi gộp nhóm còn 1 "Tin tức").
-    listArticles({ page: 1, size: 3, sort: "publishedAt:desc", lang: locale }),
+    listArticles({
+      page: 1,
+      size: 3,
+      sort: "publishedAt:desc",
+      lang: locale,
+      translatedOnly: locale === "en",
+    }),
     listBrands({ page: 1, size: 12, sort: "name:asc", showOnHomepage: true, lang: locale }),
     listPublicSettings(locale),
     listProducts({
@@ -137,7 +144,7 @@ export default async function HomePage({ params }: HomePageProps) {
 
   const rawSliders = slidersResult.data ?? [];
   const slides = rawSliders
-    .map((slider) => toHeroSlide(slider))
+    .map((slider) => toHeroSlide(slider, locale))
     .filter((s): s is NonNullable<typeof s> => s !== null);
   // The hero banner is the page's LCP element, but React's automatic SSR image
   // preload skips anything inside a <picture> (HeroSlider wraps its <img> in one
@@ -148,16 +155,25 @@ export default async function HomePage({ params }: HomePageProps) {
     if (slides[0].mobileSrc) {
       preload(slides[0].mobileSrc, {
         as: "image",
+        imageSrcSet: slides[0].mobileSrcSet,
+        imageSizes: slides[0].mobileSrcSet ? "100vw" : undefined,
         fetchPriority: "high",
         media: "(max-width: 767px)",
       });
       preload(slides[0].desktopSrc, {
         as: "image",
+        imageSrcSet: slides[0].desktopSrcSet,
+        imageSizes: slides[0].desktopSrcSet ? (slides[0].desktopSizes ?? "100vw") : undefined,
         fetchPriority: "high",
         media: "(min-width: 768px)",
       });
     } else {
-      preload(slides[0].desktopSrc, { as: "image", fetchPriority: "high" });
+      preload(slides[0].desktopSrc, {
+        as: "image",
+        imageSrcSet: slides[0].desktopSrcSet,
+        imageSizes: slides[0].desktopSrcSet ? (slides[0].desktopSizes ?? "100vw") : undefined,
+        fetchPriority: "high",
+      });
     }
   }
 
@@ -214,6 +230,7 @@ export default async function HomePage({ params }: HomePageProps) {
                       <div data-home-highlight-image className="relative size-45">
                         <Link
                           href={href}
+                          prefetch={false}
                           className="block size-full"
                           data-analytics-promotion-id={`highlight-${h.slot}`}
                           data-analytics-promotion-name={h.productName}
@@ -236,6 +253,7 @@ export default async function HomePage({ params }: HomePageProps) {
                     <h3 className="relative z-[1] mb-10 line-clamp-2 w-full font-body text-a4-content font-semibold leading-5 text-foreground">
                       <Link
                         href={href}
+                        prefetch={false}
                         className="text-foreground hover:text-brand"
                         data-analytics-promotion-id={`highlight-${h.slot}`}
                         data-analytics-promotion-name={h.productName}
@@ -247,6 +265,7 @@ export default async function HomePage({ params }: HomePageProps) {
                     <Link
                       className="relative z-[1] -mx-2 inline-flex min-h-11 items-center gap-1 px-2 font-body text-a4-content font-semibold text-brand"
                       href={href}
+                      prefetch={false}
                       data-home-highlight-buy
                       data-analytics-promotion-id={`highlight-${h.slot}`}
                       data-analytics-promotion-name={h.productName}
@@ -279,7 +298,7 @@ export default async function HomePage({ params }: HomePageProps) {
           />
           <DeferredHomeFeaturedProducts initialProducts={carouselProducts} />
 
-          <HomeCategoryGrid initialCategories={categories} />
+          <HomeCategoryGrid initialCategories={categories} locale={locale} />
         </Container>
       </section>
 
@@ -338,9 +357,12 @@ export default async function HomePage({ params }: HomePageProps) {
           data-bb-full-bleed
           className="relative overflow-hidden bg-surface-dark py-24 max-md:py-15"
         >
-          <div
-            aria-hidden
-            className="absolute inset-0 bg-cover bg-center bg-no-repeat [background-image:url('/wp/video-bg.jpg')] [filter:brightness(1.2)]"
+          <MediaImage
+            image={{ url: "/wp/video-bg.jpg" }}
+            altFallback=""
+            fill
+            sizes="100vw"
+            className="object-cover brightness-120"
           />
           <div className="relative z-[1] mx-auto w-full max-w-[var(--bb-container-xl)] px-4 md:px-6">
             <HomeBlockHeading

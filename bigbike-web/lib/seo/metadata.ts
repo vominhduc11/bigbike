@@ -4,6 +4,23 @@ import { normalizeMetaDescription } from "@/lib/utils/text";
 
 const DEFAULT_SITE_NAME = "BigBike";
 
+type LanguageAlternates = { vi: string; en: string };
+
+/** SEO_RULE_001/002: only pair two versions that are both eligible for indexing. */
+export async function resolveLanguageAlternates(
+  locale: "vi" | "en",
+  noIndex: boolean,
+  paths: LanguageAlternates,
+  readAlternate: (locale: "vi" | "en") => Promise<{
+    data: { seo?: { noIndex?: boolean | null } | null } | null;
+  }>,
+): Promise<LanguageAlternates | undefined> {
+  if (noIndex) return undefined;
+
+  const { data } = await readAlternate(locale === "vi" ? "en" : "vi");
+  return data && !data.seo?.noIndex ? paths : undefined;
+}
+
 type PublicMetadataInput = {
   title: string;
   description: string;
@@ -14,12 +31,8 @@ type PublicMetadataInput = {
   siteName?: string;
   /** Open Graph locale of the page being rendered. Defaults to "vi". */
   locale?: "vi" | "en";
-  /**
-   * Per-language URL paths for `hreflang` alternates (PRODUCT/CATEGORY/ARTICLE_RULE_003).
-   * Canonical stays the vi URL; emit this when an entity has a distinct English slug
-   * so Google links the vi/en URLs instead of treating them as duplicates.
-   */
-  languageAlternates?: { vi: string; en: string };
+  /** Canonical URLs for both indexable language versions of a page. */
+  languageAlternates?: LanguageAlternates;
 };
 
 export function buildPublicMetadata(input: PublicMetadataInput): Metadata {
@@ -85,7 +98,10 @@ function normalizePageTitle(value: string, siteName: string): string {
     `^${escapeRegExp(normalizedSiteName)}$|^BigBike(?:\\.vn)?$`,
     "i",
   );
-  const parts = rawTitle.split("|").map((part) => part.trim()).filter(Boolean);
+  const parts = rawTitle
+    .split("|")
+    .map((part) => part.trim())
+    .filter(Boolean);
   let sawShopSegment = false;
   const deduplicatedParts = parts.filter((part) => {
     if (!shopNamePattern.test(part)) return true;
@@ -95,7 +111,10 @@ function normalizePageTitle(value: string, siteName: string): string {
   });
   const normalizedTitle = deduplicatedParts.join(" | ") || rawTitle;
 
-  if (sawShopSegment || normalizedTitle.toLocaleLowerCase().includes(normalizedSiteName.toLocaleLowerCase())) {
+  if (
+    sawShopSegment ||
+    normalizedTitle.toLocaleLowerCase().includes(normalizedSiteName.toLocaleLowerCase())
+  ) {
     return normalizedTitle;
   }
   return `${normalizedTitle} | ${normalizedSiteName}`;

@@ -19,6 +19,7 @@ Chụp lại sau khi thêm vào bản live:
 - `admin.bigbike.vn` (13/09/2026): truyền trực tiếp toàn bộ request/response proxy,
   không ghi tệp JSON, ảnh lớn hoặc asset vào vùng đệm đĩa của host. Chốt này ngăn
   lỗi quyền thư mục tạm tái diễn thành `500` khi nhập JSON hoặc ảnh `200` bị cắt dở.
+- `bigbike.vn.nextjs` (02/12/2026) giữ bộ đệm phản hồi trong bộ nhớ sau khi lỗi ghi tệp tạm cắt sitemap và feed công khai. Đã đối chiếu bản chụp với file đang chạy.
 - `media.bigbike.vn`: bản nguyên trạng trước khi siết cửa ảnh; chỉ file trong thư mục
   `live-reference/` được coi là ảnh chụp byte-for-byte của production tại thời điểm này.
 

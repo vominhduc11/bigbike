@@ -33,6 +33,7 @@ public class PublicHomeVideoController {
             HttpServletRequest request
     ) {
         List<PublicHomeVideoResponse> body = homeVideoReadService.listActive().stream()
+                .filter(video -> !"en".equals(lang) || (video.titleEn() != null && !video.titleEn().isBlank()))
                 .map(video -> PublicHomeVideoResponse.from(video, lang))
                 .toList();
         return ResponseEntity.ok()

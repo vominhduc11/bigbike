@@ -396,47 +396,6 @@ export async function fetchPublicCatalogFacets(
   return { data };
 }
 
-type PublicArticleListQuery = {
-  page?: number;
-  size?: number;
-  q?: string;
-  lang?: string;
-};
-
-export type PublicArticleListResult = {
-  data: Article[];
-  pagination: { page: number; totalPages: number; totalItems?: number | null } | null;
-};
-
-/** Client-side article list fetch — lưới tin tức CSR (tìm/phân trang). */
-export async function fetchPublicArticleList(
-  query: PublicArticleListQuery,
-): Promise<PublicArticleListResult> {
-  const qs = new URLSearchParams();
-  const put = (k: string, v: string | number | undefined) => appendParam(qs, k, v);
-  put("page", query.page);
-  put("size", query.size);
-  put("sort", "publishedAt:desc");
-  put("q", query.q);
-  put("lang", query.lang);
-
-  const res = await fetch(`${API_BASE_URL}/api/v1/articles?${qs.toString()}`, {
-    method: "GET",
-    credentials: "include",
-    headers: { Accept: "application/json" },
-  });
-  const payload = await res.json().catch(() => null);
-  if (!res.ok) {
-    const msg =
-      (payload as { error?: { message?: string } } | null)?.error?.message ?? `HTTP ${res.status}`;
-    throw new Error(msg);
-  }
-  return {
-    data: asArray<Article>(payloadData(payload)),
-    pagination: payloadPagination<PublicArticleListResult["pagination"]>(payload),
-  };
-}
-
 export type PublicBrandListResult = {
   data: Brand[];
   pagination: { page: number; totalPages: number; totalItems?: number | null } | null;

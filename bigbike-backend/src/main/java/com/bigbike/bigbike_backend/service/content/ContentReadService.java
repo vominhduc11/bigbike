@@ -24,7 +24,8 @@ public class ContentReadService {
     private final SortParser sortParser;
 
     public PageResult<Article> listArticles(
-            int page, int size, String sort, String q, Boolean featured, Boolean homeExperience, String lang) {
+            int page, int size, String sort, String q, Boolean featured, Boolean homeExperience, String lang,
+            boolean translatedOnly) {
         SortSpec sortSpec = sortParser.parse(sort, "publishedAt", SortDirection.DESC, ARTICLE_SORT_FIELDS);
 
         Sort springSort = toSpringSort(sortSpec);
@@ -36,7 +37,8 @@ public class ContentReadService {
 
         org.springframework.data.domain.Page<Article> result =
                 contentReadRepository.listPublishedArticles(
-                        blankToNull(q), featuredFilter, homeExperienceFilter, pageable, resolvedLang(lang));
+                        blankToNull(q), featuredFilter, homeExperienceFilter, pageable, resolvedLang(lang),
+                        translatedOnly && "en".equals(resolvedLang(lang)));
 
         return toPageResult(result);
     }

@@ -40,11 +40,12 @@ public class ContentController {
             @RequestParam(required = false) @Size(max = 100) String q,
             @RequestParam(required = false) Boolean featured,
             @RequestParam(required = false) Boolean homeExperience,
+            @RequestParam(defaultValue = "false") boolean translatedOnly,
             @RequestParam(defaultValue = "vi") @Pattern(regexp = "^(vi|en)$", message = "Invalid lang.") String lang,
             HttpServletRequest request
     ) {
         return apiResponseFactory.list(contentReadService.listArticles(
-                page, size, sort, q, featured, homeExperience, lang), request);
+                page, size, sort, q, featured, homeExperience, lang, translatedOnly), request);
     }
 
     @GetMapping("/articles/{slug}")

@@ -1,5 +1,7 @@
 # API Flow Map
 
+SEO_RULE_015–017. Danh sách sản phẩm, danh mục và thương hiệu xuất liên kết phân trang chuẩn theo URL đang xem. Sitemap HTML và XML dựng từ cùng các danh sách công khai theo ngôn ngữ. Trang chủ và Tin tức EN yêu cầu `translatedOnly=true` cả ở lần dựng trang và lần phân trang phía trình duyệt.
+
 ## Client To API To Service
 
 | Client surface | Endpoint(s) | Backend entrypoint | Core side effects / data | Status |
@@ -12,8 +14,9 @@
 | Web catalog filter workspace | The category/all/search/brand pages server-render the exact URL context, then use repeated `pwb-brand`/`filter_color`/`filter_finish`/`kich-co`, scalar gender/price and `in_stock` for later client updates. Desktop debounces one product+facet pair; while the mobile full-screen sheet is open only facets refresh until the customer applies. | `CatalogController` -> `CatalogReadService` -> visual-facet configuration + catalog/order repositories | OR inside a facet, AND across facets; canonical colors and finishes; descendant-aware category counts; exact `resultCount`; real best-selling order; no unfiltered-to-filtered content flash | `OWNER_CONFIRMED_2026-08-15` |
 | Admin size-scale manager | Product editor opens the manager, reads `GET /api/v1/admin/size-scale-groups` and `GET /api/v1/admin/size-scales`, then creates/updates one scale with `POST/PATCH /api/v1/admin/size-scales` using `{ name, groupId, values[] }`. | `AdminSizeScaleController` -> `AdminSizeScaleService` -> size-scale repositories | Server derives technical metadata, validates duplicates and usage conflicts, and preserves product-to-scale links | `OWNER_CONFIRMED_2026-08-14` |
 | Admin size filter-group manager | Same manager, second tab. Reads `GET /api/v1/admin/size-scale-groups?includeInactive=true`, then `POST/PATCH/DELETE /api/v1/admin/size-scale-groups` for add / rename / enable-disable / delete. | `AdminSizeScaleController` -> `AdminSizeScaleService` -> size-scale + group repositories -> `WebRevalidationService` | Server derives the immutable group key and sort order; delete blocked with `409` while scales reference the group; deactivating keeps all rows but drops the group from the public size facet; storefront cache revalidated on every write | `OWNER_CONFIRMED_2026-09-04` |
-| Tin tức list page (`/tin-tuc`, `/en/tin-tuc`) | `GET /api/v1/articles` | `ContentController` -> `ContentReadService` | Paginated article list; content-category filter/sidebar/drawer no longer exists; đoạn giới thiệu trên thẻ được rút từ đầu thân bài, không đọc trường tóm tắt riêng | `ARTICLE_RULE_010` |
+| Tin tức list page (`/tin-tuc`, `/en/tin-tuc`) | Web dựng danh sách ngay từ `GET /api/v1/articles` theo số trang, kích thước trang, tìm kiếm và ngôn ngữ trong URL. Bản EN gửi `translatedOnly=true`. | `ContentController` -> `ContentReadService` | Giữ tham số tìm kiếm khi đổi trang. Đoạn giới thiệu trên thẻ lấy từ đầu thân bài. | `ARTICLE_RULE_010`, `ARTICLE_RULE_011`, `SEO_RULE_017` |
 | Article detail recommendations | `GET /api/v1/articles/{slug}/recommendations?lang=` | `ContentController` -> article recommendation reader -> article repository | Tối đa 5 bài được nhân viên chọn tay, mới hơn trước; nếu không có bài hợp lệ thì dùng bài mới nhất. Khối cuối có tối đa 4 bài mới nhất; bài đang đọc và mọi bài trùng giữa hai khối đều bị loại. | `ARTICLE_RULE_004` |
+| SEO song ngữ trang chi tiết | `GET /api/v1/{products,categories,brands,articles}/{slug}?lang=vi\|en` | Web metadata → API chi tiết tương ứng → `SeoIndexPolicy` | Khi trang hiện tại được hiển thị, web đọc thêm bản còn lại. Chỉ phát `hreflang` nếu cả hai bản đủ điều kiện. Bộ lọc giá và trang có `noindex` bỏ qua lần đọc thêm. | `SEO_RULE_001`, `SEO_RULE_002`, `SEO_RULE_010` |
 | Địa chỉ VN (storefront) | không gọi API — dùng dữ liệu tích hợp sẵn `VN_PROVINCES` (`vn-address-data.ts`, hai cấp tỉnh/thành → phường/xã). Backend API `GET /api/v1/address/provinces[...]` đã gỡ 2026-07-15 (AUD-056, owner decision #8 — không có caller). | — | Không có side effect | `REMOVED` |
 | Cart UI | `/api/v1/cart`, `/api/v1/cart/items` | `CartController` -> `CartService` | Session/customer cart, item snapshots | `CONFIRMED_FROM_CODE` |
 | Checkout UI | `POST /api/v1/checkout` | `CheckoutController` -> `CheckoutService` | Order/payment/shipping snapshots, per-variant `isAvailable` gate (no quantity decrement, V261), notifications, WS event | `CONFIRMED_FROM_CODE` |
@@ -141,6 +144,8 @@ Status: `OWNER_CONFIRMED_2026-08-15`
 ### Checkout
 
 `cart client -> CheckoutService -> order/address/payment tables -> email + /topic/admin/orders`. Checkout charges the same fixed 30,000 VND shown in the cart (`SHIP_RULE_001`) (per-variant `isAvailable` gate; no stock movements written — V261)
+
+The confirmation page reads the order's saved `shippingAmount` from the guest order lookup and displays it in both locales.
 
 Status: `CONFIRMED_FROM_CODE`
 

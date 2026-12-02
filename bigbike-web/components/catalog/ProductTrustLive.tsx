@@ -15,7 +15,12 @@ import { Tr } from "@/components/i18n/Tr";
 // queryKeys.productSnapshot(slug, locale) nên react-query chia sẻ cache, KHÔNG fetch thừa.
 
 type Snapshot = {
-  pricing: { retailPrice: number; salePrice: number | null; discountPercent: number; currency: string };
+  pricing: {
+    retailPrice: number;
+    salePrice: number | null;
+    discountPercent: number;
+    currency: string;
+  };
   stock: { stockState: string; label: string };
   variants: unknown[];
 };
@@ -39,7 +44,14 @@ function useSnapshot(product: Product, previewMode: boolean): Snapshot | undefin
 }
 
 /** Giá hiển thị = giá hiệu lực (đã tính giảm giá), khớp con số lớn ở nút mua. */
-export function TrustLivePrice({ product, previewMode = false }: { product: Product; previewMode?: boolean }) {
+export function TrustLivePrice({
+  product,
+  previewMode = false,
+}: {
+  product: Product;
+  previewMode?: boolean;
+}) {
+  const locale = useLocale();
   const snap = useSnapshot(product, previewMode);
   const price: ProductPrice = snap
     ? {
@@ -49,14 +61,20 @@ export function TrustLivePrice({ product, previewMode = false }: { product: Prod
       }
     : product.price;
   const { current } = derivePricing(price);
-  return <>{formatVnd(current)}</>;
+  return <>{formatVnd(current, locale)}</>;
 }
 
 /**
  * Tồn kho hiển thị — mirror STOCK_RULE_009: mô hình boolean Còn/Hết, KHÔNG hiển
  * thị số lượng và KHÔNG còn tầng "Sắp hết". Trạng thái lấy từ stockState tổng.
  */
-export function TrustLiveStock({ product, previewMode = false }: { product: Product; previewMode?: boolean }) {
+export function TrustLiveStock({
+  product,
+  previewMode = false,
+}: {
+  product: Product;
+  previewMode?: boolean;
+}) {
   const snap = useSnapshot(product, previewMode);
 
   const state = (snap?.stock.stockState as ProductStockState | undefined) ?? product.stockState;

@@ -88,8 +88,10 @@ const GUIDE = {
       icon: "HardHat",
       titleVi: "Cách xác định size mũ bảo hiểm",
       titleEn: "How to choose helmet size",
-      descriptionVi: "Hướng dẫn đo chu vi đầu và chọn size mũ bảo hiểm phù hợp.",
-      descriptionEn: "How to measure head circumference and choose the right helmet size.",
+      descriptionVi:
+        "Cách đo vòng đầu, đọc bảng size và thử độ ôm để chọn mũ bảo hiểm moto vừa vặn.",
+      descriptionEn:
+        "Measure your head, read a motorcycle helmet size chart and check helmet fit before riding.",
     },
     {
       pathSegment: "size-trang-phuc",
@@ -97,7 +99,8 @@ const GUIDE = {
       icon: "Ruler",
       titleVi: "Cách đo size trang phục bảo hộ",
       titleEn: "How to choose clothing size",
-      descriptionVi: "Hướng dẫn đo và chọn size găng tay, giày, áo giáp, quần giáp bảo hộ.",
+      descriptionVi:
+        "Cách đo tay, chân và cơ thể để chọn size găng tay, giày, áo giáp và quần giáp moto vừa vặn.",
       descriptionEn: "How to measure and choose sizes for gloves, boots, jackets, and pants.",
     },
   ],

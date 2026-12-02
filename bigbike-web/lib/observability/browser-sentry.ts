@@ -25,3 +25,5 @@ Sentry.init({
   // Tắt Sentry khi không có DSN (dev không cấu hình)
   enabled: Boolean(process.env.NEXT_PUBLIC_SENTRY_DSN),
 });
+
+export { captureRouterTransitionStart } from "@sentry/nextjs";

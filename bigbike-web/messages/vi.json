@@ -368,6 +368,8 @@
     "products": "Danh mục sản phẩm"
   },
   "Catalog": {
+    "seoTitle": "Đồ bảo hộ và phụ kiện moto",
+    "brandsSeoTitle": "Thương hiệu đồ bảo hộ và phụ kiện moto",
     "title": "Sản phẩm",
     "noResults": "Không tìm thấy sản phẩm phù hợp.",
     "sizeNoResults": "Hiện không có sản phẩm đang bán có kích cỡ {size}.",
@@ -438,7 +440,7 @@
     "categoryNotFoundDescription": "Không tìm thấy danh mục sản phẩm yêu cầu.",
     "categoryLoadFailed": "Không tải được thông tin danh mục.",
     "systemError": "Hệ thống đang gặp sự cố. Vui lòng thử lại sau.",
-    "categoryDefaultDescription": "Chi tiết danh mục sản phẩm BigBike.",
+    "categoryDefaultDescription": "Khám phá danh mục {name} tại BigBike.",
     "categoryFallback": "Danh mục",
     "parentCategoryFallback": "Danh mục cha",
     "totalProductsCount": "<strong>{count}</strong> sản phẩm",
@@ -455,7 +457,7 @@
     "brandInvalidDescription": "Đường dẫn thương hiệu không hợp lệ.",
     "brandNotFoundTitle": "Không tìm thấy thương hiệu",
     "brandNotFoundDescription": "Không tìm thấy thông tin thương hiệu yêu cầu.",
-    "brandDefaultDescription": "Chi tiết thương hiệu tại BigBike.",
+    "brandDefaultDescription": "Xem các sản phẩm của {name} tại BigBike.",
     "brandListLoadFailed": "Không tải được danh sách thương hiệu.",
     "brandDetailLoadFailed": "Không tải được thông tin thương hiệu.",
     "brandListEmpty": "Danh sách thương hiệu hiện đang rỗng."
@@ -996,7 +998,6 @@
     "paymentBacs": "Chuyển khoản ngân hàng",
     "paymentCheck": "Séc",
     "paymentCard": "Thẻ ngân hàng",
-    "shippingFree": "Miễn phí",
     "qtyAbbrev": "SL",
     "retryLoad": "Thử lại"
   },
@@ -1040,8 +1041,9 @@
     "checkoutBlockedByUnavailable": "Xoá sản phẩm không còn bán để tiếp tục đặt hàng"
   },
   "Blog": {
+    "seoTitle": "Tin tức, đánh giá và hướng dẫn đồ bảo hộ moto",
     "title": "Tin tức",
-    "metaDescription": "Tin tức, đánh giá sản phẩm và hướng dẫn biker từ BigBike.",
+    "metaDescription": "Đọc tin tức, đánh giá đồ bảo hộ và hướng dẫn chọn mũ, áo giáp, găng tay và phụ kiện moto từ BigBike.",
     "breadcrumb": "Tin tức",
     "featuredNews": "Tin nổi bật",
     "shareWord": "Chia sẻ",
@@ -1133,6 +1135,8 @@
     "retry": "Thử lại"
   },
   "StaticPage": {
+    "contactSeoTitle": "Liên hệ cửa hàng đồ bảo hộ moto",
+    "aboutSeoTitle": "Giới thiệu cửa hàng đồ bảo hộ moto",
     "loadFailed": "Không tải được nội dung trang.",
     "contactLoadFailed": "Không tải được nội dung trang liên hệ.",
     "aboutLoadFailed": "Không tải được nội dung giới thiệu.",
@@ -1290,6 +1294,7 @@
     "mobileBuyNow": "Mua ngay"
   },
   "Home": {
+    "videoLanguage": "Âm thanh tiếng Việt",
     "buyNow": "Mua ngay",
     "relatedKicker": "SẢN PHẨM LIÊN QUAN",
     "relatedTitle": "Sản phẩm tương tự",
@@ -1361,7 +1366,7 @@
     "breadcrumbNav": "Điều hướng"
   },
   "Contact": {
-    "titleFallback": "Liên hệ",
+    "titleFallback": "Liên hệ BigBike",
     "contactUs": "Liên hệ với chúng tôi",
     "hoursLabel": "Giờ làm việc",
     "onlineHeading": "Liên hệ trực tuyến",
@@ -1436,5 +1441,29 @@
     "email": "Email",
     "unavailable": "Thông tin liên hệ tạm thời chưa tải được. Vui lòng mở trang Liên hệ để xem các kênh hỗ trợ.",
     "contactLink": "Xem đầy đủ kênh liên hệ và giờ mở cửa"
+  },
+  "Sitemap": {
+    "title": "Sơ đồ trang BigBike",
+    "description": "Tìm nhanh danh mục đồ bảo hộ, thương hiệu, sản phẩm, tin tức và các trang thông tin của BigBike.",
+    "home": "Trang chủ",
+    "error": "Chưa tải được sơ đồ trang. Vui lòng tải lại.",
+    "empty": "Chưa có liên kết để hiển thị.",
+    "groups": {
+      "pages": "Trang thông tin",
+      "categories": "Danh mục",
+      "brands": "Thương hiệu",
+      "products": "Sản phẩm",
+      "articles": "Tin tức"
+    },
+    "pageNames": {
+      "/sp/": "Tất cả sản phẩm",
+      "/brands/": "Tất cả thương hiệu",
+      "/tin-tuc/": "Tất cả tin tức",
+      "/gioi-thieu/": "Giới thiệu",
+      "/lien-he/": "Liên hệ",
+      "/huong-dan/": "Hướng dẫn",
+      "/huong-dan/size-mu/": "Cách đo size mũ bảo hiểm",
+      "/huong-dan/size-trang-phuc/": "Cách đo size trang phục bảo hộ"
+    }
   }
 }

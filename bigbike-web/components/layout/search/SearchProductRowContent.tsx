@@ -1,3 +1,4 @@
+import { useLocale } from "next-intl";
 import { MediaImage } from "@/components/ui/MediaImage";
 import { formatVnd, resolveMediaUrl } from "@/lib/utils/format";
 
@@ -9,6 +10,7 @@ type SearchProductRowContentProps = {
 
 /** Shared product presentation for both empty-query shortcuts and live results. */
 export function SearchProductRowContent({ name, price, image }: SearchProductRowContentProps) {
+  const locale = useLocale();
   const imageUrl = resolveMediaUrl(image?.url);
 
   return (
@@ -28,7 +30,7 @@ export function SearchProductRowContent({ name, price, image }: SearchProductRow
       <div className="flex min-w-0 flex-1 flex-col gap-1">
         <span className="truncate text-a5-meta font-medium text-foreground">{name}</span>
         <span className="text-a5-meta font-bold text-brand-on-dark">
-          {formatVnd(price?.salePrice ?? price?.retailPrice)}
+          {formatVnd(price?.salePrice ?? price?.retailPrice, locale)}
         </span>
       </div>
     </>

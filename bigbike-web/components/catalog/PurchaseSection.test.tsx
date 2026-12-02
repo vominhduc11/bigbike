@@ -228,14 +228,14 @@ describe("PurchaseSection — liên kết GMC chọn sẵn biến thể", () => 
         ratingCount={null}
       />,
     );
-    expect(screen.getByText("1.100.000 ₫")).toBeInTheDocument();
+    expect(screen.getByText(locale === "en" ? "1,100,000 VND" : "1.100.000 ₫")).toBeInTheDocument();
     expect(screen.getByRole("radio", { name: "Xanh" })).toHaveAttribute("aria-checked", "true");
     expect(screen.getByRole("radio", { name: "M" })).toHaveAttribute("aria-checked", "true");
     expect(viewedItems()).toEqual(["E2E_GMC_BLUE_M"]);
     fireEvent.click(screen.getByRole("radio", { name: "Đỏ" }));
     expect(viewedItems()).toEqual(["E2E_GMC_BLUE_M"]);
     fireEvent.click(screen.getByRole("radio", { name: "L" }));
-    expect(screen.getByText("800.000 ₫")).toBeInTheDocument();
+    expect(screen.getByText(locale === "en" ? "800,000 VND" : "800.000 ₫")).toBeInTheDocument();
     expect(screen.getByRole("radio", { name: "Xanh" })).toHaveAttribute("aria-checked", "false");
     expect(viewedItems()).toEqual(["E2E_GMC_BLUE_M", "E2E_GMC_RED_L"]);
   });
@@ -341,7 +341,9 @@ describe("PurchaseSection — Size và Kích cỡ là một nhóm", () => {
         );
         await waitFor(() => expect(add).toBeEnabled());
       }
-      expect(screen.getByText("1.000.000 ₫")).toBeInTheDocument();
+      expect(
+        screen.getByText(locale === "en" ? "1,000,000 VND" : "1.000.000 ₫"),
+      ).toBeInTheDocument();
       fireEvent.click(screen.getByRole("radio", { name: "XL" }));
       expect(screen.queryAllByRole("radio", { checked: true })).toHaveLength(0);
       expect(add).toBeDisabled();
@@ -357,7 +359,7 @@ describe("PurchaseSection — fallback nội dung tiếng Việt", () => {
       category: { id: "c1", slug: "ao-giap", name: "Áo giáp" },
       brand: { id: "b1", slug: "bigbike", name: "BigBike" },
       trustBadges: "<p>Hàng chính hãng</p>",
-      commitments: [{ icon: "truck", title: "Miễn phí vận chuyển" }],
+      commitments: [{ icon: "truck", title: "Giao hàng toàn quốc" }],
     });
 
     expect(screen.getByRole("heading", { name: "Áo giáp tiếng Việt" })).toBeInTheDocument();
@@ -367,6 +369,6 @@ describe("PurchaseSection — fallback nội dung tiếng Việt", () => {
       "/en/brands/bigbike",
     );
     expect(screen.getByText("Hàng chính hãng")).toBeInTheDocument();
-    expect(screen.getByText("Miễn phí vận chuyển")).toBeInTheDocument();
+    expect(screen.getByText("Giao hàng toàn quốc")).toBeInTheDocument();
   });
 });

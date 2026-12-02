@@ -1,8 +1,6 @@
-"use client";
-
 import { useTranslations } from "next-intl";
 import type { Article } from "@/lib/contracts/public";
-import { useLocalDate } from "@/components/i18n/LocalDate";
+import { LocalDate } from "@/components/i18n/LocalDate";
 import { stripHtmlToText } from "@/lib/utils/text";
 import { LocalizedLink } from "@/components/i18n/LocalizedLink";
 import { MediaImage } from "@/components/ui/MediaImage";
@@ -38,8 +36,7 @@ export function ArticleCard({ article, variant = "default", imageSizes }: Articl
   const titleRaw = article.title?.trim();
   const title = titleRaw && titleRaw.length > 0 ? titleRaw : t("articleTitleFallback");
   const excerpt = resolveArticleExcerpt(article);
-  const fmtDate = useLocalDate();
-  const publishedDate = fmtDate(article.publishedAt ?? article.createdAt, "slashPad");
+  const publishedDate = article.publishedAt ?? article.createdAt;
   const isFeatured = variant === "featured";
 
   if (!isFeatured) {
@@ -63,7 +60,7 @@ export function ArticleCard({ article, variant = "default", imageSizes }: Articl
         </div>
         <div className="relative pt-[41px] px-5 pb-7.5 flex flex-col gap-2 flex-1 bg-card max-md:pt-8.5 max-md:px-3.5 max-md:pb-4.5">
           <span className="absolute -top-[21px] left-0 z-[2] inline-flex items-center h-10.5 min-w-42 pl-5.5 pr-7 bg-brand text-white font-cta text-b5-label font-semibold tracking-normal uppercase whitespace-nowrap rounded-none [clip-path:polygon(0_0,100%_0,calc(100%-18px)_100%,0_100%)]">
-            {publishedDate}
+            <LocalDate value={publishedDate} />
           </span>
           <div className="flex flex-col gap-2 flex-1">
             <h3 className="font-body text-a4-content font-semibold text-foreground normal-case leading-title m-0 [transition:color_0.14s] line-clamp-2 group-hover:text-brand">
@@ -98,7 +95,7 @@ export function ArticleCard({ article, variant = "default", imageSizes }: Articl
       </div>
       <div className="relative pt-[41px] px-8.5 pb-7.5 flex flex-col gap-2 flex-1 bg-card justify-center">
         <span className="absolute -top-[21px] left-0 z-[2] inline-flex items-center h-10.5 min-w-42 pl-5.5 pr-7 bg-brand text-white font-cta text-b5-label font-bold tracking-wide uppercase whitespace-nowrap [clip-path:polygon(0_0,100%_0,calc(100%-18px)_100%,0_100%)]">
-          {publishedDate}
+          <LocalDate value={publishedDate} />
         </span>
         <div className="flex flex-col gap-2 flex-1">
           <h3 className="font-body text-a4-content font-semibold text-foreground normal-case leading-title m-0 transition-colors duration-300 group-hover:text-brand line-clamp-3">

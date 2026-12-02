@@ -41,8 +41,28 @@ const category = {
 } satisfies Category;
 
 describe("HomeCategoryGrid image frames", () => {
+  it("uses the localized category name instead of the shared VI asset ALT on EN", () => {
+    const enCategory = {
+      ...category,
+      name: "MOTORCYCLE HELMETS",
+      image: { ...category.image, alt: "MŨ BẢO HIỂM" },
+    };
+    const { getByAltText, rerender } = render(
+      <HomeCategoryGrid initialCategories={[enCategory]} locale="en" />,
+    );
+    expect(getByAltText("Motorcycle helmets")).toBeInTheDocument();
+
+    rerender(
+      <HomeCategoryGrid
+        initialCategories={[{ ...category, image: enCategory.image }]}
+        locale="vi"
+      />,
+    );
+    expect(getByAltText("MŨ BẢO HIỂM")).toBeInTheDocument();
+  });
+
   it("uses one responsive square frame independent of source dimensions", () => {
-    const { container } = render(<HomeCategoryGrid initialCategories={[category]} />);
+    const { container } = render(<HomeCategoryGrid initialCategories={[category]} locale="vi" />);
 
     const frame = container.querySelector("[data-home-category-grid] a > span > span");
     expect(frame).toHaveClass(

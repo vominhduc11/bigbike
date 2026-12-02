@@ -13,8 +13,9 @@ type InternalProductListPageProps = {
 
 export async function generateMetadata({
   params,
+  searchParams,
 }: InternalProductListPageProps): Promise<Metadata> {
-  return generateProductListMetadata({ params });
+  return generateProductListMetadata({ params, searchParams });
 }
 
 export default function InternalProductListPage({

@@ -3,6 +3,7 @@ import { vi } from "vitest";
 import { PreSuggestions } from "./PreSuggestions";
 
 vi.mock("next-intl", () => ({
+  useLocale: () => "vi",
   useTranslations: () => (key: string) => key,
 }));
 

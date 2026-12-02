@@ -14,7 +14,10 @@ vi.mock("@/lib/api/public-api", () => ({
   listArticles,
 }));
 
-import sitemap from "@/app/sitemap";
+import { GET as getSitemapXml } from "@/app/sitemap.xml/route";
+import { buildSitemap } from "@/lib/seo/sitemap";
+
+const sitemap = async () => (await buildSitemap()).entries;
 
 type Row = Record<string, unknown>;
 const page = (data: Row[] = []) => ({ data, pagination: { totalPages: 1 }, error: null });
@@ -245,5 +248,37 @@ describe("sitemap: cờ cho-Google-hiển-thị theo từng ngôn ngữ", () => 
     expect(urls.some((url) => url.endsWith("/en/products/"))).toBe(true);
     expect(urls.some((url) => url.endsWith("/gioi-thieu/"))).toBe(true);
     expect(urls.some((url) => url.endsWith("/en/about/"))).toBe(true);
+  });
+});
+
+describe("sitemap XML delivery", () => {
+  it("returns a complete UTF-8 body with a matching length and language links", async () => {
+    seedDefaults();
+    const response = await getSitemapXml();
+    const body = await response.text();
+    expect(response.status).toBe(200);
+    expect(Number(response.headers.get("content-length"))).toBe(
+      new TextEncoder().encode(body).length,
+    );
+    expect(response.headers.get("cache-control")).toContain("no-transform");
+    expect(body).toContain("<xhtml:link");
+    expect(body.endsWith("</urlset>")).toBe(true);
+  });
+
+  it("returns 503 instead of delivering a partial sitemap when a source fails", async () => {
+    seedDefaults();
+    listProducts.mockResolvedValue({
+      data: [],
+      pagination: null,
+      error: { message: "Unavailable" },
+    });
+    const errorLog = vi.spyOn(console, "error").mockImplementation(() => {});
+    try {
+      const response = await getSitemapXml();
+      expect(response.status).toBe(503);
+      expect(await response.text()).toBe("");
+    } finally {
+      errorLog.mockRestore();
+    }
   });
 });

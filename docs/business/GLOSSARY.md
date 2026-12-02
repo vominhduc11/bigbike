@@ -270,7 +270,7 @@ Nguyên tắc đọc file này:
 | BigBike Context | Shop tự sắp xếp giao hàng; storefront áp dụng mức phí cố định (`shippingAmount = 30000`) và admin shipping zones/methods đã gỡ. Carrier integration/tracking tự động chưa có. |
 | Example | Checkout hiển thị phí 30.000 đồng và lưu địa chỉ giao hàng. |
 | Related Docs | `BUSINESS_RULES.md`, `WORKFLOW_OVERVIEW.md` |
-| Status | `CONFIRMED_FROM_REPO` cho giao hàng thủ công/miễn phí; carrier `NOT_FOUND_IN_REPO` |
+| Status | `CONFIRMED_FROM_REPO` cho giao hàng thủ công với phí cố định; carrier `NOT_FOUND_IN_REPO` |
 | Evidence | `BUSINESS_RULES.md` `SHIP_RULE_001`, `CheckoutService` |
 
 ### Inventory / Stock
@@ -831,7 +831,7 @@ Nguyên tắc đọc file này:
 |---|---|---|---|---|
 | Staff | `USER_ROLES.md`, business docs | Business dùng generic Staff; role map không có exact `STAFF`. | Dùng `Staff` là business-level generic; technical roles là `SHOP_MANAGER`, `EDITOR`, `AUTHOR`, `CONTRIBUTOR`, `SEO_EDITOR`. | Business xác nhận cách gọi role nội bộ tiếng Việt. |
 | Payment Provider / Payment Method | Business docs | Storefront dùng COD; external provider/webhook intentionally not used. | Payment Method mới chỉ là COD; `BANK_TRANSFER`, `BACS`, `CHECK` và `CARD` chỉ giữ tương thích đơn cũ. Payment Provider hiện không dùng. SePay auto-reconciliation đã bị bỏ (V59). | Đã chốt: không tích hợp cổng tự động. |
-| Shipping Provider / Shipping Method | Business docs | Shipping method/admin module đã gỡ; carrier integration not found. | Shop tự sắp xếp giao hàng miễn phí; không có Shipping Method trong checkout. Shipping Provider là carrier external chưa tích hợp. | Business xác nhận GHN/GHTK/ViettelPost scope. |
+| Shipping Provider / Shipping Method | Business docs | Shipping method/admin module đã gỡ; carrier integration not found. | Shop tự sắp xếp giao hàng với phí cố định 30.000 đồng mỗi đơn online theo `SHIP_RULE_001`. Shipping Provider là carrier external chưa tích hợp. | Business xác nhận GHN/GHTK/ViettelPost scope. |
 | Staging | Prompt yêu cầu kiểm nếu có | Repo có dev/mock/prod; staging chưa thấy. | Không dùng staging như confirmed environment nếu chưa có config/deploy evidence. | Business/DevOps xác nhận có staging không. |
 | `docs/DECISIONS.md` | README mentions | Direct fetch trong audit pass này không thấy file trên main. | Treat as planned/missing referenced doc until exists. | Kiểm tra path/branch hoặc tạo sau. |
 

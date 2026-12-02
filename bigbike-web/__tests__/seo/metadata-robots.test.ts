@@ -1,6 +1,6 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
-import { buildPublicMetadata } from "@/lib/seo/metadata";
+import { buildPublicMetadata, resolveLanguageAlternates } from "@/lib/seo/metadata";
 
 /**
  * Trước 2026-08-06 KHÔNG có một test nào truy vấn thẻ robots ở bất kỳ đâu — đúng lý do
@@ -15,6 +15,37 @@ const base = {
   description: "Mô tả",
   canonicalPath: "/product/mu-bao-hiem/",
 } as const;
+
+describe("Kiểm tra hai bản ngôn ngữ trước khi khai hreflang", () => {
+  const paths = { vi: "/brands/bigbike/", en: "/en/brands/bigbike/" };
+
+  it("khai bộ liên kết khi bản còn lại cũng được hiển thị", async () => {
+    const readAlternate = vi.fn().mockResolvedValue({ data: { seo: null } });
+    await expect(resolveLanguageAlternates("en", false, paths, readAlternate)).resolves.toEqual(
+      paths,
+    );
+    expect(readAlternate).toHaveBeenCalledWith("vi");
+  });
+
+  it.each([{ data: { seo: { noIndex: true } } }, { data: null }])(
+    "bỏ bộ liên kết khi bản còn lại bị ẩn hoặc chưa xác minh được",
+    async (result) => {
+      const readAlternate = vi.fn().mockResolvedValue(result);
+      await expect(
+        resolveLanguageAlternates("vi", false, paths, readAlternate),
+      ).resolves.toBeUndefined();
+      expect(readAlternate).toHaveBeenCalledWith("en");
+    },
+  );
+
+  it("bỏ qua việc tra bản còn lại khi trang hiện tại bị ẩn", async () => {
+    const readAlternate = vi.fn();
+    await expect(
+      resolveLanguageAlternates("en", true, paths, readAlternate),
+    ).resolves.toBeUndefined();
+    expect(readAlternate).not.toHaveBeenCalled();
+  });
+});
 
 describe("buildPublicMetadata — thẻ robots", () => {
   it("KHÔNG phát thẻ robots khi cho phép hiển thị (mặc định của Google là index)", () => {
@@ -107,8 +138,9 @@ describe("buildPublicMetadata — mô tả chữ thuần", () => {
   it("loại HTML/chat widget khỏi fallback và giới hạn ở 165 ký tự", () => {
     const metadata = buildPublicMetadata({
       ...base,
-      description: "<p>Mô tả sản phẩm</p><div id=\"messageView\"><div class=\"chat-message\">Không đưa vào SEO</div></div> "
-        + "Nội dung bổ sung đủ dài để kiểm tra giới hạn từ và không phát nguyên mã HTML.",
+      description:
+        '<p>Mô tả sản phẩm</p><div id="messageView"><div class="chat-message">Không đưa vào SEO</div></div> ' +
+        "Nội dung bổ sung đủ dài để kiểm tra giới hạn từ và không phát nguyên mã HTML.",
     });
 
     expect(metadata.description).not.toContain("<p>");

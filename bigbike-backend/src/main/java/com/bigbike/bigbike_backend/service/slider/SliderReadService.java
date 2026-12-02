@@ -25,9 +25,12 @@ public class SliderReadService {
     }
 
     @Transactional(readOnly = true)
-    public List<Slider> listActiveByLocation(String location) {
+    public List<Slider> listActiveByLocation(String location, String lang) {
+        boolean english = "en".equals(lang);
         return sliderJpaRepository.findByLocationAndIsActiveTrueOrderBySortOrderAsc(location).stream()
-                .map(this::toDomain)
+                .filter(slider -> !english || (slider.getProduct() != null
+                        && slider.getProduct().getNameEn() != null && !slider.getProduct().getNameEn().isBlank()))
+                .map(slider -> toDomain(slider, lang))
                 .toList();
     }
 
@@ -39,6 +42,10 @@ public class SliderReadService {
     }
 
     Slider toDomain(SliderEntity entity) {
+        return toDomain(entity, "vi");
+    }
+
+    private Slider toDomain(SliderEntity entity, String lang) {
         Product product = null;
         String productId = null;
         String productLink = null;
@@ -48,9 +55,8 @@ public class SliderReadService {
             // Listing projection — the slider only ever reads slug/name/category/sku for
             // the link + caption, not the full 11-relation product-detail graph (gallery/
             // videos/specs/faqs/commitments/specStats/trustBadges/highlights/related/
-            // accessory). "vi" matches the previous findProductById() behaviour, which
-            // had no locale param and always resolved Vietnamese-canonical content.
-            product = catalogReadRepository.findProductByIdPublicViewForListing(productId, "vi").orElse(null);
+            // accessory).
+            product = catalogReadRepository.findProductByIdPublicViewForListing(productId, lang).orElse(null);
             if (product != null) {
                 productLink = "/sp/" + product.slug() + ".html";
             }

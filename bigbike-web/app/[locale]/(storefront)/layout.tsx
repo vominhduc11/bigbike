@@ -1,14 +1,12 @@
 import { notFound } from "next/navigation";
-import { Suspense } from "react";
 
 import { Footer } from "@/components/layout/Footer";
 import { FooterMobileGate } from "@/components/layout/FooterMobileGate";
 import { FloatingContactLoader } from "@/components/layout/FloatingContactLoader";
 import { Header } from "@/components/layout/Header";
 import { MobileBottomNav } from "@/components/layout/MobileBottomNav";
-import { MobileCartSheet } from "@/components/layout/MobileCartSheet";
 import { ScrollToTopFab } from "@/components/layout/ScrollToTopFab";
-import { SearchToggle } from "@/components/layout/SearchToggle";
+import { StorefrontPanels } from "@/components/layout/StorefrontPanels";
 import { SettingsFocusScroller } from "@/components/layout/SettingsFocusScroller";
 import type { HeaderNavNode } from "@/components/layout/header-nav/shared";
 import { getCatalogFacets, getPublicMenu, listProducts } from "@/lib/api/public-api";
@@ -80,14 +78,7 @@ export default async function StorefrontLayout({
       <div className="block md:hidden">
         <MobileBottomNav />
       </div>
-      {/* Gắn panel tìm kiếm React như "panel host" ở mọi breakpoint để cả header
-          desktop/tablet lẫn nút Tìm kiếm ở thanh dưới (mobile) mở được panel.
-          Bọc Suspense vì SearchToggle dùng useSearchParams — bắt buộc khi trang
-          render tĩnh (ISR/SSG), nếu không build sẽ bail CSR toàn trang. */}
-      <Suspense fallback={null}>
-        <SearchToggle shortcuts={shortcuts} />
-      </Suspense>
-      <MobileCartSheet />
+      <StorefrontPanels shortcuts={shortcuts} />
       <FooterMobileGate>
         <Footer locale={locale} />
       </FooterMobileGate>

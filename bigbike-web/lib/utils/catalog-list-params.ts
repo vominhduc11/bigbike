@@ -81,6 +81,10 @@ export function toggleCatalogGenderFilter(
  * (/sp, /tim-kiem, /danh-muc/[slug], /brands/[slug]). Gom khối
  * parse page/size/brand/color/giá/sort vốn copy gần như y hệt ở cả 4 trang.
  */
+export function catalogPagePath(path: string, page: number): string {
+  return page > 1 ? `${path}?page=${page}` : path;
+}
+
 export function parseCatalogListParams(
   params: RouteSearchParams,
   options: CatalogListParseOptions = {},

@@ -1,4 +1,5 @@
 import { PRICE_PARAM_MAX } from "@/lib/constants/catalog";
+import { formatVnd, formatVndNumber } from "@/lib/utils/format";
 import type { CatalogPriceRange } from "@/lib/contracts/public";
 
 /** Number of logical positions used by the continuous slider. */
@@ -43,12 +44,6 @@ function clamp(value: number, min: number, max: number): number {
   return Math.min(max, Math.max(min, value));
 }
 
-// Slider cập nhật nhiều nhãn trong lúc kéo; không khởi tạo Intl cho từng nhãn.
-const priceInputFormatters = {
-  vi: new Intl.NumberFormat("vi-VN", { maximumFractionDigits: 0 }),
-  en: new Intl.NumberFormat("en-US", { maximumFractionDigits: 0 }),
-};
-
 /** Formats a full VND amount without shortening it to millions/billions. */
 export function formatPriceInput(
   value: number | string | null | undefined,
@@ -56,13 +51,12 @@ export function formatPriceInput(
 ): string {
   const parsed = finiteInteger(value);
   if (parsed == null) return "";
-  return priceInputFormatters[locale === "vi" ? "vi" : "en"].format(parsed);
+  return formatVndNumber(parsed, locale);
 }
 
 /** Formats the amount together with the locale-appropriate currency unit. */
 export function formatPriceDisplay(value: number, locale: string): string {
-  const formatted = formatPriceInput(value, locale);
-  return locale === "vi" ? `${formatted}₫` : `${formatted} VND`;
+  return formatVnd(value, locale, "₫");
 }
 
 function priceStepAt(value: number): number {
@@ -118,7 +112,8 @@ function histogramCdf(
       continue;
     }
     if (price > bucket.minPrice && bucket.maxPrice > bucket.minPrice) {
-      cumulative += bucket.count * ((price - bucket.minPrice) / (bucket.maxPrice - bucket.minPrice));
+      cumulative +=
+        bucket.count * ((price - bucket.minPrice) / (bucket.maxPrice - bucket.minPrice));
     }
     break;
   }
@@ -146,9 +141,8 @@ export function buildPriceScale(range: CatalogPriceRange): PriceScale {
   const usesDensity = shouldUseDensityScale(displayRange, buckets);
   const displaySpan = Math.max(1, displayRange.maxPrice - displayRange.minPrice);
 
-  const linearPosition = (price: number) => (
-    clamp((price - displayRange.minPrice) / displaySpan, 0, 1)
-  );
+  const linearPosition = (price: number) =>
+    clamp((price - displayRange.minPrice) / displaySpan, 0, 1);
 
   const priceToPosition = (price: number) => {
     const normalizedPrice = clamp(price, displayRange.minPrice, displayRange.maxPrice);
@@ -156,7 +150,9 @@ export function buildPriceScale(range: CatalogPriceRange): PriceScale {
     if (!usesDensity) return linear * PRICE_TRACK_STEPS;
 
     const histogram = histogramCdf(normalizedPrice, range, buckets, total);
-    return (linear * LINEAR_SCALE_WEIGHT + histogram * (1 - LINEAR_SCALE_WEIGHT)) * PRICE_TRACK_STEPS;
+    return (
+      (linear * LINEAR_SCALE_WEIGHT + histogram * (1 - LINEAR_SCALE_WEIGHT)) * PRICE_TRACK_STEPS
+    );
   };
 
   const positionToPrice = (position: number) => {
@@ -194,7 +190,13 @@ export function normalizePriceSelection(
   rawMinPrice?: number | string | null,
   rawMaxPrice?: number | string | null,
 ): NormalizedPriceSelection | null {
-  if (!range || !Number.isFinite(range.minPrice) || !Number.isFinite(range.maxPrice) || range.minPrice >= range.maxPrice) return null;
+  if (
+    !range ||
+    !Number.isFinite(range.minPrice) ||
+    !Number.isFinite(range.maxPrice) ||
+    range.minPrice >= range.maxPrice
+  )
+    return null;
 
   const rawMin = finiteInteger(rawMinPrice);
   const rawMax = finiteInteger(rawMaxPrice);
@@ -215,16 +217,15 @@ export function priceSelectionToSliderValues(
   selection: PriceSelection,
   scale: PriceScale,
 ): [number, number] {
-  const values = [scale.priceToPosition(selection.minPrice), scale.priceToPosition(selection.maxPrice)]
-    .sort((left, right) => left - right);
+  const values = [
+    scale.priceToPosition(selection.minPrice),
+    scale.priceToPosition(selection.maxPrice),
+  ].sort((left, right) => left - right);
   return [values[0] ?? 0, values[1] ?? PRICE_TRACK_STEPS];
 }
 
 /** Converts live slider coordinates back to unsnapped money values. */
-export function sliderValuesToPriceSelection(
-  values: number[],
-  scale: PriceScale,
-): PriceSelection {
+export function sliderValuesToPriceSelection(values: number[], scale: PriceScale): PriceSelection {
   const prices = [
     scale.positionToPrice(values[0] ?? 0),
     scale.positionToPrice(values[1] ?? PRICE_TRACK_STEPS),
@@ -247,11 +248,7 @@ export function getChangedPriceHandle(
 }
 
 /** Snaps one price bound without changing the other bound. */
-export function snapPriceBound(
-  value: number,
-  scale: PriceScale,
-  handle: PriceHandle,
-): number {
+export function snapPriceBound(value: number, scale: PriceScale, handle: PriceHandle): number {
   const step = priceStepAt(value);
   const rounded = handle === "min" ? roundDown(value, step) : roundUp(value, step);
   return clamp(rounded, scale.minPrice, scale.maxPrice);
@@ -282,15 +279,10 @@ export function snapPriceSelectionForHandle(
 }
 
 /** Snaps lower/upper bounds outward only after the user releases the handle. */
-export function snapPriceSelection(
-  selection: PriceSelection,
-  scale: PriceScale,
-): PriceSelection {
+export function snapPriceSelection(selection: PriceSelection, scale: PriceScale): PriceSelection {
   const minPrice = snapPriceBound(selection.minPrice, scale, "min");
   const maxPrice = snapPriceBound(selection.maxPrice, scale, "max");
-  return minPrice <= maxPrice
-    ? { minPrice, maxPrice }
-    : { minPrice: maxPrice, maxPrice: minPrice };
+  return minPrice <= maxPrice ? { minPrice, maxPrice } : { minPrice: maxPrice, maxPrice: minPrice };
 }
 
 /** Converts a snapped visual range to the public URL bounds. */

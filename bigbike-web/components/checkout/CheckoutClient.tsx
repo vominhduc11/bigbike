@@ -84,7 +84,8 @@ export function CheckoutClient({ settings = [] }: { settings?: PublicSiteSetting
             <ul className="mb-4 list-disc pl-6">
               {priceChanges.map((pc, i) => (
                 <li key={`${pc.productName}-${i}`}>
-                  {pc.productName}: {formatVnd(pc.oldPrice)} - {formatVnd(pc.newPrice)}
+                  {pc.productName}: {formatVnd(pc.oldPrice, locale)} -{" "}
+                  {formatVnd(pc.newPrice, locale)}
                 </li>
               ))}
             </ul>

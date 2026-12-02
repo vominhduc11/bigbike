@@ -38,7 +38,7 @@ public class HomeHighlightsService {
 
     @Transactional(readOnly = true)
     public List<HomeHighlightItemDto> listHighlights(String lang) {
-        return listHighlights(lang, false);
+        return readHighlights(lang, false, true);
     }
 
     @Transactional(readOnly = true)
@@ -55,11 +55,15 @@ public class HomeHighlightsService {
      */
     @Transactional(readOnly = true)
     public List<HomeHighlightItemDto> listHighlights(String lang, boolean strictEnglish) {
+        return readHighlights(lang, strictEnglish, false);
+    }
+
+    private List<HomeHighlightItemDto> readHighlights(String lang, boolean strictEnglish, boolean localizedSlugs) {
         return highlightRepo.findAllWithProductAndCategoryOrderBySlot()
                 .stream()
                 .filter(e -> !strictEnglish
                         || (e.getProduct().getNameEn() != null && !e.getProduct().getNameEn().isBlank()))
-                .map(e -> HomeHighlightItemDto.from(e, lang))
+                .map(e -> HomeHighlightItemDto.from(e, lang, localizedSlugs))
                 .toList();
     }
 

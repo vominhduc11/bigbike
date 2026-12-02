@@ -11,7 +11,7 @@ import { AltSlugRegistrar } from "@/components/i18n/AltSlugProvider";
 import { LHtml, LText, LocalizedContentProvider } from "@/components/i18n/LocalizedContent";
 import { getBrandBySlug, getCatalogFacets, listProducts } from "@/lib/api/public-api";
 import { buildBrandBreadcrumbJsonLd, serializeJsonLd } from "@/lib/seo/json-ld";
-import { buildPublicMetadata } from "@/lib/seo/metadata";
+import { buildPublicMetadata, resolveLanguageAlternates } from "@/lib/seo/metadata";
 import { resolveMediaUrl, safeText, toLegacyWpMediaUrl } from "@/lib/utils/format";
 import { sanitizeRichHtml } from "@/lib/utils/html";
 import { toBrandListPath, toBrandPath, toHomePath } from "@/lib/utils/routes";
@@ -19,8 +19,9 @@ import { BrandLogo } from "@/components/catalog/BrandLogo";
 import { isValidSlug } from "@/lib/utils/slug";
 import { richContentClassName } from "@/components/layout/RichContent";
 import type { Locale } from "@/i18n/locale";
-import { parseCatalogListParams } from "@/lib/utils/catalog-list-params";
+import { catalogPagePath, parseCatalogListParams } from "@/lib/utils/catalog-list-params";
 import { hasPriceRangeFilter, type RouteSearchParams } from "@/lib/utils/query";
+import { normalizeMetaDescription } from "@/lib/utils/text";
 
 // ISR on-demand: thương hiệu là dữ liệu admin quản lý → KHÔNG prebuild lúc build. Trả [] để
 // sinh khi truy cập lần đầu + revalidate theo tag brand:{slug}/brands khi admin sửa.
@@ -42,7 +43,9 @@ export async function generateMetadata({
   searchParams,
 }: BrandDetailPageProps): Promise<Metadata> {
   const { slug, locale } = (await params) as Awaited<typeof params> & { locale: Locale };
-  const priceFiltered = hasPriceRangeFilter(await searchParams);
+  const query = await searchParams;
+  const priceFiltered = hasPriceRangeFilter(query);
+  const { page } = parseCatalogListParams(query);
   setRequestLocale(locale);
   const t = await getTranslations("Catalog");
   if (!isValidSlug(slug)) {
@@ -68,25 +71,24 @@ export async function generateMetadata({
   // Price-filter views remain usable for customers, but must not become separate Google
   // landing pages. Canonical stays on the base brand page and hreflang is omitted with noindex.
   const noIndex = priceFiltered || brand.seo?.noIndex === true;
+  const paths = { vi: toBrandPath(brand.slug, "vi"), en: toBrandPath(brand.slug, "en") };
+  const languageAlternates = await resolveLanguageAlternates(locale, noIndex, paths, (other) =>
+    getBrandBySlug(brand.slug, other),
+  );
   return buildPublicMetadata({
     title: brand.seo?.title ?? brand.name,
-    description: brand.seo?.description ?? brand.description ?? t("brandDefaultDescription"),
-    canonicalPath: toBrandPath(brand.slug, locale),
+    description:
+      normalizeMetaDescription(brand.seo?.description) ||
+      normalizeMetaDescription(brand.description) ||
+      t("brandDefaultDescription", { name: brand.name }),
+    canonicalPath: catalogPagePath(paths[locale], priceFiltered ? 1 : page),
     locale,
     ogImage: brand.seo?.ogImage?.url ?? brand.logo?.url ?? undefined,
-    // Cờ đã resolve theo locale ở backend (SeoIndexPolicy) — SEO_RULE_001/002. Với thương hiệu,
-    // ngưỡng EN chỉ xét `description_en` vì bảng brands không có name_en/slug_en (DROP ở V352).
     noIndex,
-    // BRAND_RULE_003: brand slug is shared across VI/EN; no separate hreflang URL.
-    // Trang noindex thì không khai hreflang — xem ghi chú ở trang sản phẩm.
-    ...(noIndex
-      ? {}
-      : {
-          languageAlternates: {
-            vi: toBrandPath(brand.slug, "vi"),
-            en: toBrandPath(brand.slug, "en"),
-          },
-        }),
+    languageAlternates: languageAlternates && {
+      vi: catalogPagePath(languageAlternates.vi, page),
+      en: catalogPagePath(languageAlternates.en, page),
+    },
   });
 }
 

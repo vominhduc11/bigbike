@@ -29,7 +29,8 @@ public interface ContentReadRepository {
     // --- DB-paginated listing (replaces in-memory full-scan in ContentReadService) ---
 
     org.springframework.data.domain.Page<Article> listPublishedArticles(
-            String q, Boolean featured, Boolean homeExperience, Pageable pageable, String locale);
+            String q, Boolean featured, Boolean homeExperience, Pageable pageable, String locale,
+            boolean translatedOnly);
 
     // --- DB-paginated admin listing ---
 

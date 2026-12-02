@@ -3,6 +3,7 @@ package com.bigbike.bigbike_backend.repository.content;
 import com.bigbike.bigbike_backend.domain.catalog.ImageAsset;
 import com.bigbike.bigbike_backend.domain.catalog.PublishStatus;
 import com.bigbike.bigbike_backend.domain.catalog.SeoMeta;
+import com.bigbike.bigbike_backend.domain.catalog.SeoIndexPolicy;
 import com.bigbike.bigbike_backend.domain.content.Article;
 import com.bigbike.bigbike_backend.domain.content.ArticleTranslations;
 
@@ -99,17 +100,22 @@ public class JpaContentReadRepository implements ContentReadRepository {
 
     @Override
     public org.springframework.data.domain.Page<Article> listPublishedArticles(
-            String q, Boolean featured, Boolean homeExperience, Pageable pageable, String locale) {
+            String q, Boolean featured, Boolean homeExperience, Pageable pageable, String locale,
+            boolean translatedOnly) {
         List<String> literalTerms = q == null ? List.of() : StorefrontSearchRules.literalTerms(q);
-        if (!literalTerms.isEmpty()) {
+        if (!literalTerms.isEmpty() || translatedOnly) {
             // The SQL LIKE above is only a cheap superset prefilter; the word-boundary rule of
             // SEARCH_RULE_002/004 is applied in Java so products and articles behave identically
             // on both PostgreSQL and the H2 test profile. The public article corpus is small.
             List<ArticleEntity> matched = articleJpaRepository
-                    .findAll(storefrontArticleSpecification(literalTerms, featured, homeExperience, locale),
-                            pageable.getSort())
+                    .findAll(storefrontArticleSpecification(literalTerms, featured, homeExperience, locale)
+                                    .and((root, query, cb) -> translatedOnly
+                                            ? cb.and(cb.isNotNull(root.get("titleEn")), cb.isNotNull(root.get("bodyEn")))
+                                            : cb.conjunction()), pageable.getSort())
                     .stream()
-                    .filter(entity -> matchesArticleWords(entity, literalTerms, locale))
+                    .filter(entity -> !translatedOnly
+                            || SeoIndexPolicy.articleEnglishReady(entity.getTitleEn(), entity.getBodyEn()))
+                    .filter(entity -> literalTerms.isEmpty() || matchesArticleWords(entity, literalTerms, locale))
                     .toList();
             return fetchAndOrderArticles(pageSlice(matched, pageable), pageable, locale);
         }

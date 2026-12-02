@@ -103,7 +103,7 @@ Từ 2026-08-08, khoá `variants` **không còn là phần của file nhập**. 
 `{ "specStatsVI": "...", "specStatsEN": "..." }` — dải **con số bán hàng nổi bật** (pin, tầm xa, chống nước…) dạng HTML thô, không phải bảng thông số kỹ thuật. Mỗi vế tuỳ chọn độc lập.
 
 ### Dải tin cậy — `trustBadges`
-`{ "trustBadgesVI": "...", "trustBadgesEN": "..." }` — dải nhãn tin cậy (bảo hành, chính hãng, freeship…) dạng HTML thô. Mỗi vế tuỳ chọn độc lập.
+`{ "trustBadgesVI": "...", "trustBadgesEN": "..." }` — dải nhãn tin cậy, ví dụ bảo hành và hàng chính hãng, ở dạng HTML thô. Mỗi vế tuỳ chọn độc lập. Nếu đề cập giao hàng, áp dụng phí 30.000 đồng mỗi đơn online theo `SHIP_RULE_001`.
 
 ### Cam kết — `commitments` (tối đa 12, hiện dưới nút mua)
 Mỗi mục: `{ "icon": "shield-check", "title": "Bảo hành 24 tháng", "subtitle": "Thiết bị chính hãng", "titleEn": "...", "subtitleEn": "...", "sortOrder": 1 }`

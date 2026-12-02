@@ -18,9 +18,19 @@ public record PublicSliderResponse(
         String sku,
         String externalLink,
         String productLink,
-        String link
+        String link,
+        String productPath,
+        ImageAsset localizedProductImage
 ) {
-    public static PublicSliderResponse from(Slider slider) {
+    public static PublicSliderResponse from(Slider slider, String lang) {
+        var product = slider.product();
+        boolean english = "en".equals(lang);
+        String productPath = null;
+        if (product != null) {
+            String slug = english && product.slugEn() != null && !product.slugEn().isBlank()
+                    ? product.slugEn() : product.slug();
+            productPath = (english ? "/en" : "") + "/product/" + slug + "/";
+        }
         return new PublicSliderResponse(
                 slider.id(),
                 slider.sortOrder(),
@@ -35,7 +45,9 @@ public record PublicSliderResponse(
                 slider.product() != null ? slider.product().sku() : null,
                 slider.externalLink(),
                 slider.productLink(),
-                slider.link()
+                slider.link(),
+                productPath,
+                english && product != null ? product.image() : null
         );
     }
 }

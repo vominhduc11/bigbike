@@ -20,16 +20,13 @@ import { BrandLogo } from "@/components/catalog/BrandLogo";
 const DEFAULT_PAGE_SIZE = 12;
 const DEFAULT_SORT = "name:asc";
 
-/**
- * Lưới thương hiệu — view mặc định (trang 1, sắp xếp mặc định) fetch sẵn ở server và
- * truyền xuống làm initialData → nằm trong HTML server (SEO). Khi khách sang trang/đổi
- * sắp xếp (searchParams) hoặc đổi ngôn ngữ, client tiếp quản fetch.
- */
 export function BrandListClient({
   initialBrands,
+  initialQuery,
   initialPagination = null,
 }: {
   initialBrands?: Brand[];
+  initialQuery?: { page: number; size: number; sort: string; locale: string };
   initialPagination?: PublicBrandListResult["pagination"];
 } = {}) {
   const searchParams = useSearchParams();
@@ -37,7 +34,7 @@ export function BrandListClient({
   const t = useTranslations("Catalog");
 
   const { page, size, sort } = useMemo(() => {
-    const pageNum = Number(searchParams.get("paged") ?? searchParams.get("page") ?? "1");
+    const pageNum = Number(searchParams.get("page") ?? searchParams.get("paged") ?? "1");
     const sizeNum = Number(searchParams.get("size") ?? `${DEFAULT_PAGE_SIZE}`);
     const sortRaw = searchParams.get("sort")?.trim();
     return {
@@ -47,11 +44,14 @@ export function BrandListClient({
     };
   }, [searchParams]);
 
-  const isDefaultView = page === 1 && size === DEFAULT_PAGE_SIZE && sort === DEFAULT_SORT;
-  // Chỉ seed initialData cho key `vi` — seed cả key `en` sẽ ghim dữ liệu VI "fresh"
-  // suốt staleTime và không refetch khi khách đổi ngôn ngữ (AUD-014).
+  const matchesInitial = initialQuery
+    ? page === initialQuery.page &&
+      size === initialQuery.size &&
+      sort === initialQuery.sort &&
+      locale === initialQuery.locale
+    : page === 1 && size === DEFAULT_PAGE_SIZE && sort === DEFAULT_SORT;
   const initialData =
-    isDefaultView && initialBrands
+    matchesInitial && initialBrands
       ? { data: initialBrands, pagination: initialPagination }
       : undefined;
 

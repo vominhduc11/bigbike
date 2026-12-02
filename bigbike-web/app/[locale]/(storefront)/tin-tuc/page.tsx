@@ -1,5 +1,4 @@
 import type { Metadata } from "next";
-import { Suspense } from "react";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 import { PageHero, type PageHeroCrumb } from "@/components/layout/PageHero";
 import { Container } from "@/components/layout/Container";
@@ -8,23 +7,29 @@ import { buildPublicMetadata } from "@/lib/seo/metadata";
 import { resolveMediaUrl, toLegacyWpMediaUrl } from "@/lib/utils/format";
 import { readDefaultHeroAssets, readHeroSettings } from "@/lib/utils/page-hero";
 import { toArticleListPath, toHomePath } from "@/lib/utils/routes";
-import { ArticleListClient } from "./ArticleListClient";
-import { ArticleListDefault } from "./ArticleListDefault";
+import { ArticleList } from "./ArticleList";
 import { Tr } from "@/components/i18n/Tr";
 import type { Locale } from "@/i18n/locale";
+import { buildQueryString, readSingleSearchParam, type RouteSearchParams } from "@/lib/utils/query";
 
-// Shell — hero (settings "hero_news") + danh sách bài view MẶC ĐỊNH
-// (trang 1, chưa lọc) đều fetch ở server (revalidate tag "articles"/"settings") và truyền
-// xuống → bài viết nằm trong HTML server (SEO). Lọc/tìm/phân trang do client tiếp quản.
-// size phải khớp default ArticleListClient (12) để query key trùng → dùng đúng initialData.
-type ArticleListPageProps = { params: Promise<{ locale: string }> };
+const DEFAULT_PAGE_SIZE = 12;
+
+type ArticleListPageProps = {
+  params: Promise<{ locale: string }>;
+  searchParams: Promise<RouteSearchParams>;
+};
+
+function readPageNumber(value: string | undefined, fallback: number): number {
+  const parsed = Number(value);
+  return Number.isFinite(parsed) && parsed >= 1 ? Math.floor(parsed) : fallback;
+}
 
 export async function generateMetadata({ params }: ArticleListPageProps): Promise<Metadata> {
-  const { locale } = await params as Awaited<typeof params> & { locale: Locale };
+  const { locale } = (await params) as Awaited<typeof params> & { locale: Locale };
   setRequestLocale(locale);
   const t = await getTranslations("Blog");
   return buildPublicMetadata({
-    title: t("title"),
+    title: t("seoTitle"),
     description: t("metaDescription"),
     canonicalPath: toArticleListPath(locale),
     locale,
@@ -32,14 +37,25 @@ export async function generateMetadata({ params }: ArticleListPageProps): Promis
   });
 }
 
-export default async function ArticleListPage({ params }: ArticleListPageProps) {
-  const { locale } = await params as Awaited<typeof params> & { locale: Locale };
+export default async function ArticleListPage({ params, searchParams }: ArticleListPageProps) {
+  const { locale } = (await params) as Awaited<typeof params> & { locale: Locale };
   setRequestLocale(locale);
+  const query = await searchParams;
+  const page = readPageNumber(readSingleSearchParam(query.page ?? query.paged), 1);
+  const size = readPageNumber(readSingleSearchParam(query.size), DEFAULT_PAGE_SIZE);
+  const q = readSingleSearchParam(query.q)?.trim() || undefined;
   const t = await getTranslations("Blog");
 
   const [settingsResult, articlesResult] = await Promise.all([
     listPublicSettings(locale),
-    listArticles({ page: 1, size: 12, sort: "publishedAt:desc", lang: locale }),
+    listArticles({
+      page,
+      size,
+      q,
+      sort: "publishedAt:desc",
+      lang: locale,
+      translatedOnly: locale === "en",
+    }),
   ]);
 
   const heroSettings = readHeroSettings(settingsResult.data ?? [], "hero_news");
@@ -49,43 +65,36 @@ export default async function ArticleListPage({ params }: ArticleListPageProps) 
     resolveMediaUrl(heroSettings.imageUrl?.trim()) || defaultHero.defaultBgUrl?.trim(),
   );
   const heroIllustrationUrl = toLegacyWpMediaUrl(
-    resolveMediaUrl(heroSettings.illustrationUrl?.trim()) || defaultHero.defaultIllustrationUrl?.trim(),
+    resolveMediaUrl(heroSettings.illustrationUrl?.trim()) ||
+      defaultHero.defaultIllustrationUrl?.trim(),
   );
   const heroBreadcrumb: PageHeroCrumb[] = [
     { label: "Bigbike.vn", href: toHomePath(locale) },
     { label: t("breadcrumb"), labelNode: <Tr ns="Blog" k="breadcrumb" /> },
   ];
+  const filterQuery = buildQueryString({ size: size === DEFAULT_PAGE_SIZE ? undefined : size, q });
 
   return (
     <div>
-        <PageHero
-          focusId="hero_news"
-          title={heroTitle}
-          titleNode={heroSettings.title ? undefined : <Tr ns="Blog" k="title" />}
-          breadcrumb={heroBreadcrumb}
-          bgUrl={heroBgUrl}
-          illustrationUrl={heroIllustrationUrl}
-          illustrationAlt={heroSettings.imageAlt ?? heroTitle}
-        />
+      <PageHero
+        focusId="hero_news"
+        title={heroTitle}
+        titleNode={heroSettings.title ? undefined : <Tr ns="Blog" k="title" />}
+        breadcrumb={heroBreadcrumb}
+        bgUrl={heroBgUrl}
+        illustrationUrl={heroIllustrationUrl}
+        illustrationAlt={heroSettings.imageAlt ?? heroTitle}
+      />
 
-        <div id="main-content">
-          <Container>
-            <Suspense
-              fallback={
-                <ArticleListDefault
-                  articles={articlesResult.data}
-                  pagination={articlesResult.pagination}
-                  locale={locale}
-                />
-              }
-            >
-              <ArticleListClient
-                initialArticles={articlesResult.data}
-                initialPagination={articlesResult.pagination}
-              />
-            </Suspense>
-          </Container>
-        </div>
+      <div id="main-content">
+        <Container>
+          <ArticleList
+            result={articlesResult}
+            baseHref={`${toArticleListPath(locale)}${filterQuery}`}
+            showIntro={!q}
+          />
+        </Container>
+      </div>
     </div>
   );
 }

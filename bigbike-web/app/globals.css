@@ -890,38 +890,6 @@ body .sidebar-wrap-product .wrapper .widget:last-child {
 /* -- Shared Carousel Nav Buttons ------------------------ */
 
 /* -- Featured 3 Product Tiles ---------------------------- */
-/* -- Homepage hero (WP #main-banner parity) — container/img/arrows/pagination
-   leaf styling inlined in HeroSlider.tsx (height max(40vw,300px) ≈ 2.5:1 banner AR,
-   capped at 3XL 1080 / 4XL 1200). Swiper-generated DOM keeps its mechanism rules below. */
-
-.bb-main-banner .swiper,
-.bb-main-banner .swiper-wrapper,
-.bb-main-banner .swiper-slide {
-  display: block;
-  width: 100%;
-  height: 100%;
-}
-
-.bb-main-banner .swiper {
-  overflow: hidden;
-}
-
-/* Swiper wrapper phải là flex row để các slide không stack dọc */
-.bb-main-banner .swiper-wrapper {
-  display: flex;
-}
-
-.bb-main-banner .swiper-slide {
-  position: relative;
-  flex-shrink: 0;
-}
-
-/* stylesheet trang chủ cũ còn bộ rule `#main-banner .swiper-container .swiper-slide a`
-   viết cho markup WP gốc (ảnh nền trên <a>, <img> bị ẩn/ép width:auto) làm vỡ
-   banner <img>. HeroSlider KHÔNG còn đặt id="main-banner" nên các rule `#main-banner`
-   đó không khớp — link/img lấp đầy khung qua Tailwind `w-full h-full object-cover`,
-   không cần override !important. */
-
 /* -- Products Section ------------------------------------ */
 
 /* Product Carousel */

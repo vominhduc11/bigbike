@@ -6,6 +6,7 @@ import { CheckoutConfirmRow, ZaloSupportBlock } from "@/components/checkout/part
 import type { Cart } from "@/lib/contracts/commerce";
 
 vi.mock("next-intl", () => ({
+  useLocale: () => "vi",
   useTranslations: () => {
     const translate = (key: string) => key;
     translate.rich = (key: string) => key;

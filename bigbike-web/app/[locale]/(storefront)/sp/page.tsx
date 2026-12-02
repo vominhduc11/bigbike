@@ -11,7 +11,7 @@ import { resolveMediaUrl, toLegacyWpMediaUrl } from "@/lib/utils/format";
 import { readDefaultHeroAssets, readHeroSettings } from "@/lib/utils/page-hero";
 import { toHomePath, toProductListPath } from "@/lib/utils/routes";
 import type { Locale } from "@/i18n/locale";
-import { parseCatalogListParams } from "@/lib/utils/catalog-list-params";
+import { catalogPagePath, parseCatalogListParams } from "@/lib/utils/catalog-list-params";
 import type { RouteSearchParams } from "@/lib/utils/query";
 
 export const dynamic = "force-dynamic";
@@ -24,16 +24,23 @@ type ProductListPageProps = {
   searchParams?: Promise<RouteSearchParams>;
 };
 
-export async function generateMetadata({ params }: ProductListPageProps): Promise<Metadata> {
+export async function generateMetadata({
+  params,
+  searchParams,
+}: ProductListPageProps): Promise<Metadata> {
   const { locale } = (await params) as Awaited<typeof params> & { locale: Locale };
   setRequestLocale(locale);
   const tCatalog = await getTranslations("Catalog");
+  const { page } = parseCatalogListParams((await searchParams) ?? {});
   return buildPublicMetadata({
-    title: tCatalog("title"),
+    title: tCatalog("seoTitle"),
     description: tCatalog("metadataDescription"),
-    canonicalPath: toProductListPath(locale),
+    canonicalPath: catalogPagePath(toProductListPath(locale), page),
     locale,
-    languageAlternates: { vi: toProductListPath("vi"), en: toProductListPath("en") },
+    languageAlternates: {
+      vi: catalogPagePath(toProductListPath("vi"), page),
+      en: catalogPagePath(toProductListPath("en"), page),
+    },
   });
 }
 

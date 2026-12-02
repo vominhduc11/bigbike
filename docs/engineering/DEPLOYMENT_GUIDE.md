@@ -1,5 +1,11 @@
 # Deployment Guide
 
+SEO_RULE_016. Sau khi nạp bản web, tải và đọc toàn bộ XML công khai qua HTTP/1.1 và HTTP/2, có và không nén. So với bản Nginx trực tiếp và số đường dẫn hợp lệ từ web. Kiểm đủ 10 lượt công khai trước khi đóng sự cố. Theo dõi thêm sitemap và bài viết có ghi nhận lỗi trong cấu hình kiểm tra storefront. Trình quét liên kết bỏ qua duy nhất đường dẫn kỹ thuật `^https://bigbike\.vn/cdn-cgi/l/email-protection(?:#.*)?$`; liên kết gửi email vẫn được kiểm trên trình duyệt.
+
+Đợt SEO 02/12/2026 theo SEO_RULE_015–017 dùng hai image đã build bằng `.env.vps`. Sau khi chủ shop yêu cầu nạp, giữ tag hoàn tác cho hai image đang chạy và sao lưu PostgreSQL trước V1097–V1098. Nạp backend, kiểm tra hai migration thành công và dữ liệu công khai, rồi nạp web. Dùng `up -d --no-deps --no-build --wait` cho từng dịch vụ. Khi cần hoàn tác ứng dụng, dùng image đã giữ. Khôi phục dữ liệu là thao tác riêng.
+
+Đường chuyển tiếp website `bigbike.vn` dùng `proxy_max_temp_file_size 0` để giữ bộ đệm phản hồi trong bộ nhớ. Ngày 02/12, nhật ký Nginx khớp từng lượt sitemap và feed công khai bị cắt với lỗi ghi tại `/var/lib/nginx/proxy`. Lấy cấu hình vhost đang chạy làm gốc và giữ bản sao trước khi thêm chỉ thị. Dùng `nginx -t` trước khi nạp lại cấu hình, rồi kiểm toàn bộ nội dung XML qua Cloudflare.
+
 ## Docker Compose Defaults
 
 | Service | Current default | Status | Evidence |

@@ -538,6 +538,19 @@ export async function proxy(request: NextRequest): Promise<NextResponse> {
       headers: { "X-Robots-Tag": "noindex, nofollow" },
     });
   }
+  if (pathname === "/sitemap.html") {
+    return NextResponse.redirect(new URL("/so-do-trang-web/", request.url), 301);
+  }
+  const sitemapPaths: Record<string, "vi" | "en"> = {
+    "/so-do-trang-web/": "vi",
+    "/en/sitemap/": "en",
+  };
+  const sitemapLocale = sitemapPaths[pathname];
+  if (sitemapLocale) {
+    const destination = request.nextUrl.clone();
+    destination.pathname = `/${sitemapLocale}/internal/sitemap/`;
+    return NextResponse.rewrite(destination);
+  }
   const legacyEnglishTarget = legacyEnglishCanonicalPath(pathname);
 
   if (pathname === REDIRECT_CACHE_CLEAR_PATH || pathname === `${REDIRECT_CACHE_CLEAR_PATH}/`) {
@@ -656,6 +669,21 @@ export async function proxy(request: NextRequest): Promise<NextResponse> {
   }
 
   const viPathname = translatePath(pathname, "vi").split(/[?#]/)[0];
+
+  if (/^\/(?:sp|brands(?:\/[^/.]+)?|danh-muc\/[^/.]+)\/$/.test(viPathname)) {
+    const destination = request.nextUrl.clone();
+    const query = destination.searchParams;
+    const page = query.get("page") ?? query.get("paged");
+    if (query.has("paged") || page === "1") {
+      query.delete("paged");
+      if (page && /^[1-9]\d{0,2}$/.test(page) && page !== "1") {
+        query.set("page", page);
+      } else {
+        query.delete("page");
+      }
+      return NextResponse.redirect(destination, 301);
+    }
+  }
 
   // Auth protection preserves the requested locale and complete return URL.
   if (viPathname.startsWith("/tai-khoan/")) {

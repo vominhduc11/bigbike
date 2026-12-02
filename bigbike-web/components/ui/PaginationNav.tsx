@@ -48,12 +48,18 @@ export function buildCompactPageList(page: number, totalPages: number): PageToke
   return [1, "...", page, "...", totalPages];
 }
 
-export function PaginationNav({ page, totalPages, baseHref = "", variant = "default", onPageChange }: PaginationNavProps) {
+export function PaginationNav({
+  page,
+  totalPages,
+  baseHref = "",
+  variant = "default",
+  onPageChange,
+}: PaginationNavProps) {
   const makeDefaultHref = (p: number) =>
     `${baseHref}${baseHref.includes("?") ? "&" : "?"}page=${p}`;
   const makeArchiveHref = (p: number) => {
     if (p <= 1) return baseHref;
-    return `${baseHref}${baseHref.includes("?") ? "&" : "?"}paged=${p}`;
+    return `${baseHref}${baseHref.includes("?") ? "&" : "?"}page=${p}`;
   };
   const makeHref = variant === "archive" ? makeArchiveHref : makeDefaultHref;
   const t = useTranslations("Catalog");
@@ -80,9 +86,11 @@ export function PaginationNav({ page, totalPages, baseHref = "", variant = "defa
 
       return (
         <ul
-          className={compact
-            ? "m-0 flex w-full max-w-full list-none items-center whitespace-nowrap p-0 sm:hidden"
-            : "m-0 hidden w-full list-none whitespace-nowrap p-0 sm:block"}
+          className={
+            compact
+              ? "m-0 flex w-full max-w-full list-none items-center whitespace-nowrap p-0 sm:hidden"
+              : "m-0 hidden w-full list-none whitespace-nowrap p-0 sm:block"
+          }
         >
           {page > 1 && (
             <li className={compact ? compactItemCls : itemCls}>
@@ -91,12 +99,19 @@ export function PaginationNav({ page, totalPages, baseHref = "", variant = "defa
                 className={`${compact ? compactLinkBase : linkBase} text-black hover:text-brand`}
                 aria-label={t("previousPage")}
               >
-                <ChevronLeft className="h-[1.375rem] w-[1.375rem]" strokeWidth={1.5} aria-hidden="true" />
+                <ChevronLeft
+                  className="h-[1.375rem] w-[1.375rem]"
+                  strokeWidth={1.5}
+                  aria-hidden="true"
+                />
               </Link>
             </li>
           )}
           {items.map((p, index) => (
-            <li key={p === "..." ? `ellipsis-${index}` : p} className={compact ? compactItemCls : itemCls}>
+            <li
+              key={p === "..." ? `ellipsis-${index}` : p}
+              className={compact ? compactItemCls : itemCls}
+            >
               {p === "..." ? (
                 <span className={`${compact ? compactEllipsisBase : linkBase} text-black`}>…</span>
               ) : p === page ? (
@@ -107,7 +122,10 @@ export function PaginationNav({ page, totalPages, baseHref = "", variant = "defa
                   {p}
                 </span>
               ) : (
-                <Link href={makeHref(p)} className={`${compact ? compactLinkBase : linkBase} text-black hover:text-brand`}>
+                <Link
+                  href={makeHref(p)}
+                  className={`${compact ? compactLinkBase : linkBase} text-black hover:text-brand`}
+                >
                   {p}
                 </Link>
               )}
@@ -120,7 +138,11 @@ export function PaginationNav({ page, totalPages, baseHref = "", variant = "defa
                 className={`${compact ? compactLinkBase : linkBase} text-black hover:text-brand`}
                 aria-label={t("nextPage")}
               >
-                <ChevronRight className="h-[1.375rem] w-[1.375rem]" strokeWidth={1.5} aria-hidden="true" />
+                <ChevronRight
+                  className="h-[1.375rem] w-[1.375rem]"
+                  strokeWidth={1.5}
+                  aria-hidden="true"
+                />
               </Link>
             </li>
           )}
@@ -129,7 +151,11 @@ export function PaginationNav({ page, totalPages, baseHref = "", variant = "defa
     };
     // WP-parity: căn trái trên mobile (WP `.woocommerce-pagination` mobile), phải ở desktop.
     return (
-      <nav data-archive-pagination className="m-0 pb-10 pt-5 text-left md:text-right" aria-label={t("paginationAria")}>
+      <nav
+        data-archive-pagination
+        className="m-0 pb-10 pt-5 text-left md:text-right"
+        aria-label={t("paginationAria")}
+      >
         {renderList(compactPages, true)}
         {renderList(pages, false)}
       </nav>
@@ -142,23 +168,50 @@ export function PaginationNav({ page, totalPages, baseHref = "", variant = "defa
       : "bb-pagination-page inline-flex items-center justify-center no-underline hover:text-brand";
 
   return (
-    <nav className="mt-6 flex items-center justify-center gap-3 flex-wrap" aria-label={t("paginationAria")}>
+    <nav
+      className="mt-6 flex items-center justify-center gap-3 flex-wrap"
+      aria-label={t("paginationAria")}
+    >
       {page > 1 ? (
         onPageChange ? (
-          <Button type="button" variant="secondary" size="icon" className="max-md:h-11 max-md:w-11" onClick={() => onPageChange(page - 1)} aria-label={t("previousPage")}><ChevronLeft className="w-4 h-4" /></Button>
+          <Button
+            type="button"
+            variant="secondary"
+            size="icon"
+            className="max-md:h-11 max-md:w-11"
+            onClick={() => onPageChange(page - 1)}
+            aria-label={t("previousPage")}
+          >
+            <ChevronLeft className="w-4 h-4" />
+          </Button>
         ) : (
           <Button asChild variant="secondary" size="icon" className="max-md:h-11 max-md:w-11">
-            <Link href={makeHref(page - 1)} aria-label={t("previousPage")}><ChevronLeft className="w-4 h-4" /></Link>
+            <Link href={makeHref(page - 1)} aria-label={t("previousPage")}>
+              <ChevronLeft className="w-4 h-4" />
+            </Link>
           </Button>
         )
       ) : (
-        <Button variant="secondary" size="icon" className="max-md:h-11 max-md:w-11" disabled aria-label={t("previousPage")}><ChevronLeft className="w-4 h-4" /></Button>
+        <Button
+          variant="secondary"
+          size="icon"
+          className="max-md:h-11 max-md:w-11"
+          disabled
+          aria-label={t("previousPage")}
+        >
+          <ChevronLeft className="w-4 h-4" />
+        </Button>
       )}
 
       <div className="flex items-center gap-1 flex-wrap">
         {pages.map((p, i) =>
           p === "..." ? (
-            <span key={`ellipsis-${i}`} className="inline-flex h-9 min-w-7 items-center justify-center text-a5-meta text-muted-foreground">...</span>
+            <span
+              key={`ellipsis-${i}`}
+              className="inline-flex h-9 min-w-7 items-center justify-center text-a5-meta text-muted-foreground"
+            >
+              ...
+            </span>
           ) : onPageChange ? (
             <button
               key={p}
@@ -178,20 +231,39 @@ export function PaginationNav({ page, totalPages, baseHref = "", variant = "defa
             >
               {p}
             </Link>
-          )
+          ),
         )}
       </div>
 
       {page < totalPages ? (
         onPageChange ? (
-          <Button type="button" variant="secondary" size="icon" className="max-md:h-11 max-md:w-11" onClick={() => onPageChange(page + 1)} aria-label={t("nextPage")}><ChevronRight className="w-4 h-4" /></Button>
+          <Button
+            type="button"
+            variant="secondary"
+            size="icon"
+            className="max-md:h-11 max-md:w-11"
+            onClick={() => onPageChange(page + 1)}
+            aria-label={t("nextPage")}
+          >
+            <ChevronRight className="w-4 h-4" />
+          </Button>
         ) : (
           <Button asChild variant="secondary" size="icon" className="max-md:h-11 max-md:w-11">
-            <Link href={makeHref(page + 1)} aria-label={t("nextPage")}><ChevronRight className="w-4 h-4" /></Link>
+            <Link href={makeHref(page + 1)} aria-label={t("nextPage")}>
+              <ChevronRight className="w-4 h-4" />
+            </Link>
           </Button>
         )
       ) : (
-        <Button variant="secondary" size="icon" className="max-md:h-11 max-md:w-11" disabled aria-label={t("nextPage")}><ChevronRight className="w-4 h-4" /></Button>
+        <Button
+          variant="secondary"
+          size="icon"
+          className="max-md:h-11 max-md:w-11"
+          disabled
+          aria-label={t("nextPage")}
+        >
+          <ChevronRight className="w-4 h-4" />
+        </Button>
       )}
     </nav>
   );

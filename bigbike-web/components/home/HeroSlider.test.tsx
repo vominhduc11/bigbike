@@ -6,16 +6,20 @@ vi.mock("next-intl", () => ({
   useTranslations: () => (key: string) => key,
 }));
 vi.mock("next/link", () => ({
-  default: ({ children, href, ...props }: React.AnchorHTMLAttributes<HTMLAnchorElement>) => (
-    <a href={String(href)} {...props}>{children}</a>
-  ),
+  default: ({
+    children,
+    href,
+    prefetch,
+    ...props
+  }: React.AnchorHTMLAttributes<HTMLAnchorElement> & { prefetch?: boolean }) => {
+    void prefetch;
+    return (
+      <a href={String(href)} {...props}>
+        {children}
+      </a>
+    );
+  },
 }));
-vi.mock("swiper/modules", () => ({ Autoplay: {} }));
-vi.mock("swiper/react", () => ({
-  Swiper: ({ children }: { children: React.ReactNode }) => <div>{children}</div>,
-  SwiperSlide: ({ children }: { children: React.ReactNode }) => <div>{children}</div>,
-}));
-
 import { HeroSlider, type HeroSlide } from "./HeroSlider";
 
 function slide(overrides: Partial<HeroSlide> = {}): HeroSlide {
@@ -40,15 +44,29 @@ describe("HeroSlider responsive image", () => {
 
     const source = container.querySelector('source[media="(max-width: 767px)"]');
     expect(source).toHaveAttribute("srcset", "/media/sliders/mobile.jpg");
-    expect(screen.getByRole("img", { name: "Banner trang chủ" }))
-      .toHaveAttribute("src", "/media/sliders/desktop.jpg");
+    expect(screen.getByRole("img", { name: "Banner trang chủ" })).toHaveAttribute(
+      "src",
+      "/media/sliders/desktop.jpg",
+    );
   });
 
   it("renders only the desktop img when the optional mobile image is absent", () => {
     const { container } = render(<HeroSlider slides={[slide()]} />);
 
     expect(container.querySelector("source")).not.toBeInTheDocument();
-    expect(screen.getByRole("img", { name: "Banner trang chủ" }))
-      .toHaveAttribute("src", "/media/sliders/desktop.jpg");
+    expect(screen.getByRole("img", { name: "Banner trang chủ" })).toHaveAttribute(
+      "src",
+      "/media/sliders/desktop.jpg",
+    );
+  });
+
+  it("eagerly loads the first slide and defers the other images", () => {
+    render(<HeroSlider slides={[slide(), slide({ id: "next-slide", alt: "Banner tiếp theo" })]} />);
+
+    expect(screen.getByRole("img", { name: "Banner trang chủ" })).toHaveAttribute(
+      "loading",
+      "eager",
+    );
+    expect(screen.getByAltText("Banner tiếp theo")).toHaveAttribute("loading", "lazy");
   });
 });

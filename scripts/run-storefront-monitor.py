@@ -52,10 +52,14 @@ def save_state(path, state):
 def load_targets(path):
     config = json.loads(path.read_text(encoding='utf-8'))
     checks = config['checks']
-    if set(checks) != {'home', 'product', 'feed'}:
+    required = {'home', 'product', 'feed'}
+    optional = {'article', 'sitemap'}
+    if not required <= checks.keys() <= required | optional:
         raise ValueError('THREE_TARGETS_REQUIRED')
     targets = []
-    for kind in ('home', 'product', 'feed'):
+    for kind in ('home', 'product', 'feed', 'article', 'sitemap'):
+        if kind not in checks:
+            continue
         check = checks[kind]
         url = urllib.parse.urlsplit(check['url'])
         if url.scheme != 'https' or url.hostname != 'bigbike.vn' or url.port not in (None, 443) or url.username or url.password or url.fragment:

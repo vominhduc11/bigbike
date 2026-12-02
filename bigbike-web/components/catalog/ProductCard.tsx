@@ -1,6 +1,6 @@
 "use client";
 
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 
 import { LocalizedLink } from "@/components/i18n/LocalizedLink";
 import { Button } from "@/components/ui/button";
@@ -10,12 +10,7 @@ import { trackSelectItem, type Ga4List } from "@/lib/analytics";
 import type { Product } from "@/lib/contracts/public";
 import { derivePricing } from "@/lib/pricing";
 import { cn } from "@/lib/utils";
-import {
-  formatVndNumber,
-  resolveMediaUrl,
-  safeText,
-  toLegacyWpMediaUrl,
-} from "@/lib/utils/format";
+import { formatVnd, resolveMediaUrl, safeText, toLegacyWpMediaUrl } from "@/lib/utils/format";
 
 type ProductCardProps = {
   product: Product;
@@ -46,14 +41,14 @@ export function ProductCard({
   analyticsList,
   analyticsIndex,
 }: ProductCardProps) {
+  const locale = useLocale();
   const t = useTranslations("Product");
   const { current, retail, isSale, discountPercent } = derivePricing(product.price);
   const imageUrl = toLegacyWpMediaUrl(resolveMediaUrl(product.image?.url?.trim()));
-  const responsiveImage = imageUrl && product.image
-    ? { ...product.image, url: imageUrl }
-    : null;
+  const responsiveImage = imageUrl && product.image ? { ...product.image, url: imageUrl } : null;
   const name = safeText(product.name, "");
-  const resolvedImageSizes = imageSizes ?? (layout === "carousel" ? CAROUSEL_IMAGE_SIZES : CATALOG_GRID_IMAGE_SIZES);
+  const resolvedImageSizes =
+    imageSizes ?? (layout === "carousel" ? CAROUSEL_IMAGE_SIZES : CATALOG_GRID_IMAGE_SIZES);
 
   return (
     <article
@@ -63,14 +58,10 @@ export function ProductCard({
       // on the shared parent reports one `select_item` per click instead of three bindings that
       // are easy to let drift apart, and still covers keyboard activation, which also bubbles.
       onClick={
-        analyticsList
-          ? () => trackSelectItem(product, analyticsList, analyticsIndex)
-          : undefined
+        analyticsList ? () => trackSelectItem(product, analyticsList, analyticsIndex) : undefined
       }
     >
-      <div
-        className="relative mb-5 aspect-square overflow-hidden bg-background"
-      >
+      <div className="relative mb-5 aspect-square overflow-hidden bg-background">
         <LocalizedLink
           kind="product"
           viSlug={product.slug}
@@ -140,10 +131,10 @@ export function ProductCard({
         </h3>
 
         <div className="flex flex-wrap items-baseline gap-x-5 gap-y-1 font-body text-a5-meta font-semibold leading-normal text-brand">
-          <span>{formatVndNumber(current)} {"\u20ab"}</span>
+          <span>{formatVnd(current, locale, " ₫")}</span>
           {isSale ? (
             <span data-product-old-price className="text-border-default line-through">
-              {formatVndNumber(retail)} {"\u20ab"}
+              {formatVnd(retail, locale, " ₫")}
             </span>
           ) : null}
         </div>

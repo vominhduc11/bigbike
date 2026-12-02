@@ -12,7 +12,7 @@ vi.mock("next-intl", () => ({
 }));
 
 vi.mock("@/components/i18n/LocalDate", () => ({
-  useLocalDate: () => () => "20/09/2026",
+  LocalDate: () => <span>20/09/2026</span>,
 }));
 
 vi.mock("@/components/i18n/LocalizedLink", () => ({

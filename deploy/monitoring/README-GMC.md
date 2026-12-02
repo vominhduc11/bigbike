@@ -53,7 +53,7 @@ Căn cứ: `docs/engineering/DEPLOYMENT_GUIDE.md` §GMC đợt 2; `GMC_RULE_007`
 Owner chọn **chỉ chuẩn bị**, sẽ cung cấp nơi chạy và nhóm nhận sau. Các file dưới đây chưa được cài/bật trên VPS hay máy ngoài:
 
 - `scripts/run-storefront-monitor.py`: gọi probe có sẵn, báo lỗi và khôi phục theo từng URL; chống gửi lặp, thử gửi lại lượt sau nếu Telegram lỗi. Không đổi bot/nơi nhận của đơn hàng và sao lưu.
-- `gmc/config.example.json`: ba URL thật, sản phẩm SCS-S13 đã có trong feed. Operator kiểm lại sản phẩm còn công khai khi cài; đổi URL và marker cùng nhau nếu shop ngừng bán.
+- `gmc/config.example.json` có ba URL bắt buộc gồm trang chủ, trang sản phẩm SCS-S13 và feed. Cấu hình mẫu cũng bật hai phép kiểm tùy chọn cho bài viết và sitemap XML. Khi cài, kiểm lại sản phẩm còn công khai và đổi cùng lúc URL và marker nếu shop ngừng bán.
 - `gmc/bigbike-gmc-monitor.service` + `.timer`: Linux/systemd, theo phút đồng hồ, timeout 50s, không có độ trễ ngẫu nhiên. Không dùng lịch GitHub Actions 5 phút để nghiệm thu yêu cầu 60s.
 
 Chuẩn bị gói để chuyển sang máy ngoài (lệnh chỉ tạo archive, không cài):
@@ -110,6 +110,6 @@ systemctl list-timers bigbike-gmc-monitor.timer
 journalctl -u bigbike-gmc-monitor.service --since '5 minutes ago' --no-pager
 ```
 
-Lưu bằng chứng đã che chat ID/token: nhà cung cấp/máy nằm ngoài VPS, lịch và ít nhất ba dòng `checkedAt` liên tiếp cách khoảng 60s, đủ ba `targets`, cả hai người xác nhận nhận tin thử lỗi/khôi phục. `delivered=true` chỉ chứng minh Telegram API nhận lệnh gửi, chưa chứng minh đúng người đã đọc. Trạng thái lỗi không đổi chỉ gửi một lần; thay nhóm nhận hoặc mất state thì chạy lại hai tin thử. Mã thoát: 0 khỏe/thử thành công, 1 URL lỗi (đã xử lý cảnh báo), 2 lỗi cấu hình/state/gửi Telegram. Cần giám sát trạng thái máy chạy và service failed qua dịch vụ của operator để phát hiện bản thân runner ngừng hoạt động; bot không thể báo khi chính runner mất mạng.
+Lưu bằng chứng đã che chat ID/token: nhà cung cấp/máy nằm ngoài VPS, lịch và ít nhất ba dòng `checkedAt` liên tiếp cách khoảng 60s, đủ các `targets` trong cấu hình, cả hai người xác nhận nhận tin thử lỗi/khôi phục. `delivered=true` chỉ chứng minh Telegram API nhận lệnh gửi, chưa chứng minh đúng người đã đọc. Trạng thái lỗi không đổi chỉ gửi một lần; thay nhóm nhận hoặc mất state thì chạy lại hai tin thử. Mã thoát: 0 khỏe/thử thành công, 1 URL lỗi (đã xử lý cảnh báo), 2 lỗi cấu hình/state/gửi Telegram. Cần giám sát trạng thái máy chạy và service failed qua dịch vụ của operator để phát hiện bản thân runner ngừng hoạt động; bot không thể báo khi chính runner mất mạng.
 
 Gói này hoàn tất phần chuẩn bị dev; **chưa nghiệm thu giám sát thật/Telegram**, chưa gửi tin trong phiên 10/11.

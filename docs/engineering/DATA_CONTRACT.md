@@ -1,4 +1,8 @@
 # Data Contract
+
+SEO_RULE_017. `articles.cover_image_url_en` và `cover_image_alt_en` là ảnh bìa tiếng Anh tùy chọn cho bài đã biên tập, dùng ảnh có sẵn trong kho BigBike. API công khai trả ảnh đã chọn theo ngôn ngữ qua trường `coverImage` hiện có. Các cột ảnh gốc vẫn là nguồn hiển thị ở VI và khi chưa có ảnh bìa EN.
+
+Theo `SEO_RULE_018`, V1101 dùng các trường hiện có để cập nhật bản EN của bài `quan-ao-bao-ho-xe-may`. Migration chỉ cập nhật phiên bản nội dung đã đối chiếu và giữ nguyên dữ liệu VI.
 ## Canonical Data Notes
 
 ### Money
@@ -1848,6 +1852,10 @@ Status: `CONFIRMED_FROM_OWNER_REQUEST_AND_CODE` — `SeoMetaRequest`,
 `AdminMutationValidators.validateSeoMeta`, `bigbike-web/lib/seo/metadata.ts`,
 `BUSINESS_RULES.md` `SEO_RULE_009`.
 
+`V1096__refresh_audited_storefront_seo_copy.sql` cập nhật một lần các mô tả và tiêu đề SEO
+tiếng Việt đã đối chiếu với nội dung công khai. Điều kiện theo slug, trạng thái và giá trị cũ
+giữ lại các bản biên tập mới hơn. Các cột SEO tiếng Anh và cấu trúc dữ liệu giữ nguyên.
+
 ### Article home_experience (V272)
 
 Migration `V272__add_article_home_experience.sql` thêm 1 cột boolean vào bảng `articles`:
@@ -2577,6 +2585,8 @@ The `public_product` group has **no shared settings** — all product-detail con
 > **Commitment rows moved to per-product (V232).** The former `product_commitment_{1..3}_title/subtitle` keys (V228) were **removed**; the block is stored **per product** in `products.commitments` JSONB — see *"`products.commitments` JSONB"* above.
 >
 > **Trust badges moved to per-product (V233) and then HTML-only.** The former `product_trust_genuine` / `product_trust_freeship` keys were **removed in V233**. The trust-badge row above the product title is now stored per product in `trust_badges_html` / `trust_badges_html_en`; the former `product_trust_badges` child table was backfilled into HTML and dropped. Empty HTML → web hides the row. **No default seed** — products start empty; admin curates per product. The eyebrow line above the title (`category.name` / `originBrandCountry`, falls back to brand name) is unchanged and built from existing product data.
+
+V1100 corrects the stored delivery copy in both languages under `SHIP_RULE_001`. It updates product badges, commitments, descriptions, specifications and FAQs where they contain the audited free-shipping claims. The migration retains the existing field shapes and order amounts.
 
 `AboutServiceMediaSeeder` is idempotent: it keys MinIO objects deterministically (`uploads/seed/about-service-{n}.png`), looks up the `media` row by `file_path`, and only rewrites the setting while its value is blank or a `/wp-content/themes/` path — so admin-chosen images are never overwritten. MinIO is per-environment and not replicated by DB migrations, so the seed runs at runtime on each env; MinIO failures are logged (not fatal) and the web still falls back to the theme image baked into `bigbike-web/public`.
 

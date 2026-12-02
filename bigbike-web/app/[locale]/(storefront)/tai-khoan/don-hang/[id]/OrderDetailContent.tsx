@@ -112,39 +112,39 @@ export function OrderDetailContent({ orderId }: { orderId: string }) {
                     <p className="m-0 mt-1 text-muted-foreground">{item.variantName}</p>
                   )}
                   <p className="m-0 mt-1 text-muted-foreground">
-                    {t("lineQty", { qty: item.quantity, price: formatVnd(item.unitPrice) })}
+                    {t("lineQty", { qty: item.quantity, price: formatVnd(item.unitPrice, locale) })}
                   </p>
                 </td>
                 <td className="py-4 text-right align-top text-foreground">
-                  {formatVnd(item.lineTotal)}
+                  {formatVnd(item.lineTotal, locale)}
                 </td>
               </tr>
             ))}
             <tr className="border-b border-border">
               <th className="py-3 pr-4 font-normal text-muted-foreground">{t("subtotal")}</th>
               <td className="py-3 text-right text-muted-foreground">
-                {formatVnd(order.subtotalAmount)}
+                {formatVnd(order.subtotalAmount, locale)}
               </td>
             </tr>
             {order.discountAmount > 0 && (
               <tr className="border-b border-border">
                 <th className="py-3 pr-4 font-normal text-muted-foreground">{t("discount")}</th>
                 <td className="py-3 text-right text-muted-foreground">
-                  -{formatVnd(order.discountAmount)}
+                  -{formatVnd(order.discountAmount, locale)}
                 </td>
               </tr>
             )}
             <tr className="border-b border-border">
               <th className="py-3 pr-4 font-normal text-muted-foreground">{t("shipping")}</th>
               <td className="py-3 text-right text-muted-foreground">
-                {formatVnd(order.shippingAmount)}
+                {formatVnd(order.shippingAmount, locale)}
               </td>
             </tr>
             {order.feeAmount > 0 && (
               <tr className="border-b border-border">
                 <th className="py-3 pr-4 font-normal text-muted-foreground">{t("fee")}</th>
                 <td className="py-3 text-right text-muted-foreground">
-                  {formatVnd(order.feeAmount)}
+                  {formatVnd(order.feeAmount, locale)}
                 </td>
               </tr>
             )}
@@ -152,14 +152,14 @@ export function OrderDetailContent({ orderId }: { orderId: string }) {
               <tr className="border-b border-border">
                 <th className="py-3 pr-4 font-normal text-muted-foreground">{t("tax")}</th>
                 <td className="py-3 text-right text-muted-foreground">
-                  {formatVnd(order.taxAmount)}
+                  {formatVnd(order.taxAmount, locale)}
                 </td>
               </tr>
             )}
             <tr>
               <th className="py-3 pr-4 font-semibold text-foreground">{t("totalLong")}</th>
               <td className="py-3 text-right font-semibold text-foreground">
-                {formatVnd(order.totalAmount)}
+                {formatVnd(order.totalAmount, locale)}
               </td>
             </tr>
           </tbody>

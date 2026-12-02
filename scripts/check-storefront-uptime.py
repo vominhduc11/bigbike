@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Read-only, three-URL external uptime probe. No schedule or message sending is installed."""
+"""Read-only external uptime probe. No schedule or message sending is installed."""
 import argparse
 import concurrent.futures
 import datetime as dt
@@ -10,6 +10,7 @@ from pathlib import Path
 import time
 import urllib.error
 import urllib.request
+import xml.etree.ElementTree as ET
 
 spec = importlib.util.spec_from_file_location('merchant_probe', Path(__file__).with_name('check-google-merchant.py'))
 merchant = importlib.util.module_from_spec(spec)
@@ -24,11 +25,23 @@ class NoRedirect(urllib.request.HTTPRedirectHandler):
 def inspect_body(kind, body, headers, marker=None):
     if kind == 'feed':
         return merchant.validate(body, headers, dt.datetime.now(dt.timezone.utc), 60)['errors']
+    if kind == 'sitemap':
+        if 'xml' not in headers.get('content-type', '').lower():
+            return ['XML_CONTENT_TYPE']
+        try:
+            root = ET.fromstring(body)
+        except ET.ParseError:
+            return ['INVALID_OR_TRUNCATED_SITEMAP']
+        namespace = '{http://www.sitemaps.org/schemas/sitemap/0.9}'
+        links = {entry.findtext(f'{namespace}loc') for entry in root.findall(f'{namespace}url')}
+        return [] if root.tag == f'{namespace}urlset' and len(links) >= 2 and marker in links else ['SITEMAP_CONTENT_MISSING']
     if 'text/html' not in headers.get('content-type', '').lower():
         return ['HTML_CONTENT_TYPE']
     html = body.decode('utf-8', errors='replace').casefold()
     if '<html' not in html or '</html>' not in html or not marker or marker.casefold() not in html:
         return ['PAGE_CONTENT_MISSING']
+    if kind == 'article' and not ('"@type":"article"' in html or '"@type": "article"' in html):
+        return ['ARTICLE_CONTENT_MISSING']
     if kind == 'product' and not ('"@type":"product' in html or '"@type": "product' in html):
         return ['PRODUCT_CONTENT_MISSING']
     return []

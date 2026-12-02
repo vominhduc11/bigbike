@@ -40,7 +40,12 @@ export function OrderHistoryContent() {
   const chipBase =
     "inline-flex h-9 items-center border border-border px-4 font-cta text-b4-action font-semibold uppercase transition-colors";
   const chipCls = (active: boolean) =>
-    cn(chipBase, active ? "bg-brand text-white border-brand" : "bg-card text-foreground hover:border-brand hover:text-brand");
+    cn(
+      chipBase,
+      active
+        ? "bg-brand text-white border-brand"
+        : "bg-card text-foreground hover:border-brand hover:text-brand",
+    );
 
   return (
     <>
@@ -116,11 +121,15 @@ export function OrderHistoryContent() {
                         </p>
                       )}
                     </td>
-                    <td className="py-4 pr-4 align-top text-muted-foreground"><LocalDate value={order.placedAt} dateStyle="slashPad" fallback="—" /></td>
-                    <td className="py-4 pr-4 align-top text-muted-foreground">{orderStatusLabelWithT(order.status, t)}</td>
+                    <td className="py-4 pr-4 align-top text-muted-foreground">
+                      <LocalDate value={order.placedAt} dateStyle="slashPad" fallback="—" />
+                    </td>
+                    <td className="py-4 pr-4 align-top text-muted-foreground">
+                      {orderStatusLabelWithT(order.status, t)}
+                    </td>
                     <td className="py-4 pr-4 align-top text-muted-foreground">
                       {t("totalCell", {
-                        total: formatVnd(order.totalAmount),
+                        total: formatVnd(order.totalAmount, locale),
                         count: order.itemCount,
                       })}
                     </td>
@@ -143,10 +152,15 @@ export function OrderHistoryContent() {
             {orders.map((order) => (
               <li key={order.id} className="border border-border bg-card p-4">
                 <div className="flex items-center justify-between gap-3">
-                  <Link href={toOrderDetailPath(order.id, locale)} className={`${bbLink} font-semibold`}>
+                  <Link
+                    href={toOrderDetailPath(order.id, locale)}
+                    className={`${bbLink} font-semibold`}
+                  >
                     #{order.orderNumber}
                   </Link>
-                  <span className="text-a5-meta text-muted-foreground">{orderStatusLabelWithT(order.status, t)}</span>
+                  <span className="text-a5-meta text-muted-foreground">
+                    {orderStatusLabelWithT(order.status, t)}
+                  </span>
                 </div>
                 {order.productNames && order.productNames.length > 0 && (
                   <p className="m-0 mt-1 line-clamp-2 text-a5-meta text-muted-foreground">
@@ -155,10 +169,15 @@ export function OrderHistoryContent() {
                 )}
                 <dl className="mt-2 grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 text-a4-content">
                   <dt className="font-semibold text-foreground">{t("colDate")}</dt>
-                  <dd className="m-0 text-muted-foreground"><LocalDate value={order.placedAt} dateStyle="slashPad" fallback="—" /></dd>
+                  <dd className="m-0 text-muted-foreground">
+                    <LocalDate value={order.placedAt} dateStyle="slashPad" fallback="—" />
+                  </dd>
                   <dt className="font-semibold text-foreground">{t("colTotal")}</dt>
                   <dd className="m-0 text-muted-foreground">
-                    {t("totalCell", { total: formatVnd(order.totalAmount), count: order.itemCount })}
+                    {t("totalCell", {
+                      total: formatVnd(order.totalAmount, locale),
+                      count: order.itemCount,
+                    })}
                   </dd>
                 </dl>
                 <Link

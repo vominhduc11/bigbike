@@ -368,6 +368,8 @@
     "products": "Product catalog"
   },
   "Catalog": {
+    "seoTitle": "Motorcycle Gear and Riding Accessories",
+    "brandsSeoTitle": "Motorcycle Gear and Accessories Brands",
     "title": "Products",
     "noResults": "No products match your filters.",
     "sizeNoResults": "No currently sold products match size {size}.",
@@ -438,7 +440,7 @@
     "categoryNotFoundDescription": "We couldn't find the requested category.",
     "categoryLoadFailed": "Failed to load category details.",
     "systemError": "The system is having trouble right now. Please try again later.",
-    "categoryDefaultDescription": "BigBike product category details.",
+    "categoryDefaultDescription": "Browse {name} at BigBike.",
     "categoryFallback": "Category",
     "parentCategoryFallback": "Parent category",
     "totalProductsCount": "<strong>{count}</strong> products",
@@ -455,7 +457,7 @@
     "brandInvalidDescription": "The brand URL is invalid.",
     "brandNotFoundTitle": "Brand not found",
     "brandNotFoundDescription": "The requested brand information could not be found.",
-    "brandDefaultDescription": "Brand details at BigBike.",
+    "brandDefaultDescription": "Browse products from {name} at BigBike.",
     "brandListLoadFailed": "Could not load the brand list.",
     "brandDetailLoadFailed": "Could not load the brand details.",
     "brandListEmpty": "The brand list is currently empty."
@@ -996,7 +998,6 @@
     "paymentBacs": "Bank transfer",
     "paymentCheck": "Check",
     "paymentCard": "Bank card",
-    "shippingFree": "Free",
     "qtyAbbrev": "Qty",
     "retryLoad": "Try again"
   },
@@ -1040,8 +1041,9 @@
     "checkoutBlockedByUnavailable": "Remove unavailable items to proceed to place order"
   },
   "Blog": {
+    "seoTitle": "Motorcycle Gear News, Reviews and Guides",
     "title": "News",
-    "metaDescription": "News, product reviews and biker guides from BigBike.",
+    "metaDescription": "Read gear news, reviews and guides on choosing motorcycle helmets, riding jackets, gloves and accessories from BigBike.",
     "breadcrumb": "News",
     "featuredNews": "Featured news",
     "shareWord": "Share",
@@ -1133,6 +1135,8 @@
     "retry": "Try again"
   },
   "StaticPage": {
+    "contactSeoTitle": "Contact the BigBike Motorcycle Gear Shop",
+    "aboutSeoTitle": "About BigBike Motorcycle Gear Shop",
     "loadFailed": "Couldn't load the page content.",
     "contactLoadFailed": "Couldn't load the contact page.",
     "aboutLoadFailed": "Couldn't load the about page.",
@@ -1143,7 +1147,7 @@
     "contentFallback": "Content",
     "updatedAt": "Updated {date}",
     "contactTitle": "Contact",
-    "contactDescription": "BigBike contact — hotline, Zalo, Facebook, store address and map.",
+    "contactDescription": "Contact BigBike by phone, Zalo or Facebook. Find the motorcycle gear shop address and get directions on the map.",
     "contactBreadcrumb": "Contact",
     "aboutTitle": "About us",
     "aboutDescription": "About BigBike — authentic biker protective gear and touring equipment.",
@@ -1290,6 +1294,7 @@
     "mobileBuyNow": "Buy now"
   },
   "Home": {
+    "videoLanguage": "Vietnamese audio",
     "buyNow": "Buy now",
     "relatedKicker": "RELATED PRODUCTS",
     "relatedTitle": "Similar products",
@@ -1361,7 +1366,7 @@
     "breadcrumbNav": "Breadcrumb"
   },
   "Contact": {
-    "titleFallback": "Contact",
+    "titleFallback": "Contact BigBike",
     "contactUs": "Contact us",
     "hoursLabel": "Working hours",
     "onlineHeading": "Online contact",
@@ -1436,5 +1441,29 @@
     "email": "Email",
     "unavailable": "Contact details are temporarily unavailable. Please open the Contact page for support channels.",
     "contactLink": "View all contact channels and store opening hours"
+  },
+  "Sitemap": {
+    "title": "BigBike Website Sitemap",
+    "description": "Find motorcycle gear categories, brands, products, news and information pages on the BigBike website.",
+    "home": "Home",
+    "error": "The sitemap could not load. Please reload the page.",
+    "empty": "There are no links to display yet.",
+    "groups": {
+      "pages": "Information",
+      "categories": "Categories",
+      "brands": "Brands",
+      "products": "Products",
+      "articles": "News"
+    },
+    "pageNames": {
+      "/sp/": "All products",
+      "/brands/": "All brands",
+      "/tin-tuc/": "All news",
+      "/gioi-thieu/": "About BigBike",
+      "/lien-he/": "Contact",
+      "/huong-dan/": "Guides",
+      "/huong-dan/size-mu/": "Helmet sizing guide",
+      "/huong-dan/size-trang-phuc/": "Riding gear sizing guide"
+    }
   }
 }

@@ -17,23 +17,14 @@ import {
   translatePath,
 } from "@/lib/utils/routes";
 
-// Dựng theo TỪNG REQUEST, không prerender lúc build.
-//
-// Sitemap là dữ liệu sống: nó phải phản ánh catalog hiện tại, không phải ảnh chụp tại
-// thời điểm build. Quan trọng hơn, `fetchAll` bên dưới ném lỗi khi API hỏng (thay vì
-// xuất bản bản thiếu) — nếu route này còn prerender lúc build thì một lần backend
-// chập chờn sẽ làm HỎNG CẢ BẢN BUILD, chặn luôn việc deploy những thay đổi không liên
-// quan. Render theo request tách hai chuyện đó ra: build không cần backend, còn khi
-// backend hỏng thì /sitemap.xml trả 5xx và Google giữ nguyên bản đã crawl lần trước.
-// Tải thêm không đáng kể — Google chỉ lấy sitemap vài lần mỗi ngày.
-export const dynamic = "force-dynamic";
-
 // PHẢI ≤ 100: các endpoint catalog công khai validate `size` bằng @Min(1) @Max(100)
 // (CatalogController#listProducts/listCategories/listBrands). Xin quá hạn mức thì
 // backend trả 400, loadListWithQuery nuốt lỗi thành `data: []`, và sitemap lặng lẽ
 // xuất bản thiếu toàn bộ sản phẩm/danh mục/thương hiệu/bài viết — đúng lỗi đã xảy ra
 // trên production ngày 2026-08-06 (chỉ còn 24 URL tĩnh).
 const PAGE_SIZE = 100;
+// Bài viết trả thân bài HTML. Không để một trang vượt giới hạn cache dữ liệu của Next.
+const ARTICLE_PAGE_SIZE = 35;
 // 100 × 50 = 5.000 URL mỗi loại, thừa sức cho quy mô hiện tại.
 const HARD_PAGE_LIMIT = 50;
 const STATIC_DATE = new Date("2025-01-01");
@@ -68,10 +59,14 @@ async function fetchAll<T>(
     if (result.error) {
       throw new SitemapSourceError(source, page, result.error);
     }
+    const totalPages = result.pagination?.totalPages ?? 1;
+    if (totalPages > HARD_PAGE_LIMIT || (page < totalPages && result.data.length === 0)) {
+      throw new SitemapSourceError(source, page, { message: "Phân trang không đầy đủ" });
+    }
     all.push(...result.data);
-    if (page >= (result.pagination?.totalPages ?? 1) || result.data.length === 0) break;
+    if (page >= totalPages) return all;
   }
-  return all;
+  throw new SitemapSourceError(source, HARD_PAGE_LIMIT, { message: "Vượt giới hạn phân trang" });
 }
 
 type EntryOptions = Omit<MetadataRoute.Sitemap[number], "url" | "alternates">;
@@ -130,7 +125,7 @@ function indexableBy<T extends { id?: string | null; seo?: { noIndex?: boolean |
   return (id) => (id ? (byId.get(id) ?? false) : false);
 }
 
-export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
+export async function buildSitemap() {
   const [products, categories, brands, articles, productsEn, categoriesEn, brandsEn, articlesEn] =
     await Promise.all([
       fetchAll("products", (page) =>
@@ -143,7 +138,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
         listBrands({ page, size: PAGE_SIZE, sort: "name:asc", lang: "vi" }),
       ),
       fetchAll("articles", (page) =>
-        listArticles({ page, size: PAGE_SIZE, sort: "publishedAt:desc", lang: "vi" }),
+        listArticles({ page, size: ARTICLE_PAGE_SIZE, sort: "publishedAt:desc", lang: "vi" }),
       ),
       fetchAll("products:en", (page) =>
         listProducts({ page, size: PAGE_SIZE, sort: "createdAt:desc", lang: "en" }),
@@ -155,7 +150,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
         listBrands({ page, size: PAGE_SIZE, sort: "name:asc", lang: "en" }),
       ),
       fetchAll("articles:en", (page) =>
-        listArticles({ page, size: PAGE_SIZE, sort: "publishedAt:desc", lang: "en" }),
+        listArticles({ page, size: ARTICLE_PAGE_SIZE, sort: "publishedAt:desc", lang: "en" }),
       ),
     ]);
 
@@ -165,6 +160,11 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const articleEnIndexable = indexableBy(articlesEn);
 
   const entries: MetadataRoute.Sitemap = [
+    ...localePair(toPagePath("so-do-trang-web", "vi"), toPagePath("so-do-trang-web", "en"), {
+      lastModified: STATIC_DATE,
+      changeFrequency: "weekly",
+      priority: 0.4,
+    }),
     ...localePair(toHomePath("vi"), toHomePath("en"), {
       lastModified: STATIC_DATE,
       changeFrequency: "daily",
@@ -284,5 +284,23 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     );
   }
 
-  return entries;
+  const titles = new Map<string, string>();
+  for (const [locale, source] of [
+    ["vi", { products, categories, brands, articles }],
+    [
+      "en",
+      { products: productsEn, categories: categoriesEn, brands: brandsEn, articles: articlesEn },
+    ],
+  ] as const) {
+    const localizedSlug = (value: { slug: string; slugEn?: string | null }) =>
+      locale === "en" ? value.slugEn?.trim() || value.slug : value.slug;
+    for (const item of source.products)
+      titles.set(toProductPath(localizedSlug(item), locale), item.name);
+    for (const item of source.categories)
+      titles.set(toCategoryPath(localizedSlug(item), locale), item.name);
+    for (const item of source.brands) titles.set(toBrandPath(item.slug, locale), item.name);
+    for (const item of source.articles)
+      titles.set(toArticlePath(localizedSlug(item), locale), item.title);
+  }
+  return { entries, titles };
 }

@@ -21,6 +21,7 @@ export const routing = defineRouting({
     "/product/[slug]": { vi: "/product/[slug]", en: "/product/[slug]" },
     "/danh-muc/[slug]": { vi: "/danh-muc/[slug]", en: "/categories/[slug]" },
     "/brands": "/brands",
+    "/so-do-trang-web": { vi: "/so-do-trang-web", en: "/sitemap" },
     "/brands/[slug]": "/brands/[slug]",
     "/tin-tuc": "/tin-tuc",
     "/tin-tuc/[slug]": "/tin-tuc/[slug]",

@@ -48,6 +48,10 @@ public class ArticleEntity {
     @Column(columnDefinition = "text")
     private String coverImageUrl;
 
+    @Column(columnDefinition = "text")
+    private String coverImageUrlEn;
+
+    private String coverImageAltEn;
     private String coverImageAlt;
     private Integer coverImageWidth;
     private Integer coverImageHeight;

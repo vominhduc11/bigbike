@@ -16,11 +16,11 @@ import type { Locale } from "@/i18n/locale";
 type AboutPageProps = { params: Promise<{ locale: string }> };
 
 export async function generateMetadata({ params }: AboutPageProps): Promise<Metadata> {
-  const { locale } = await params as Awaited<typeof params> & { locale: Locale };
+  const { locale } = (await params) as Awaited<typeof params> & { locale: Locale };
   setRequestLocale(locale);
   const t = await getTranslations("StaticPage");
   return buildPublicMetadata({
-    title: t("aboutTitle"),
+    title: t("aboutSeoTitle"),
     description: t("aboutDescription"),
     canonicalPath: toPagePath("gioi-thieu", locale),
     locale,
@@ -29,7 +29,7 @@ export async function generateMetadata({ params }: AboutPageProps): Promise<Meta
 }
 
 export default async function AboutPage({ params }: AboutPageProps) {
-  const { locale } = await params as Awaited<typeof params> & { locale: Locale };
+  const { locale } = (await params) as Awaited<typeof params> & { locale: Locale };
   setRequestLocale(locale);
   const [t, brandsResult, settingsResult] = await Promise.all([
     getTranslations("StaticPage"),
@@ -60,10 +60,7 @@ export default async function AboutPage({ params }: AboutPageProps) {
   return (
     <StaticPageShell
       title={pageTitle}
-      breadcrumb={[
-        { label: "Bigbike.vn", href: toHomePath(locale) },
-        { label: pageTitle },
-      ]}
+      breadcrumb={[{ label: "Bigbike.vn", href: toHomePath(locale) }, { label: pageTitle }]}
     >
       <Container>
         <AboutPageContent
