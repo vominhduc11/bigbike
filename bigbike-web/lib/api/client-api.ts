@@ -19,9 +19,9 @@ import type {
   PublicMenu,
 } from "@/lib/contracts/public";
 import { withFlatHighlights } from "@/lib/contracts/public";
-import { env } from "@/env";
+import { publicEnv } from "@/lib/public-env";
 
-const API_BASE_URL = env.NEXT_PUBLIC_API_BASE_URL ?? "http://localhost:8080";
+const API_BASE_URL = publicEnv.NEXT_PUBLIC_API_BASE_URL ?? "http://localhost:8080";
 
 function invalidPayloadMessage(): string {
   if (typeof window !== "undefined" && /^\/en(?:\/|$)/.test(window.location.pathname)) {

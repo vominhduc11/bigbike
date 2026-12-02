@@ -9,7 +9,7 @@ import { getStaticPage } from "../../lib/content/static-pages";
 
 const repoRoot = process.cwd();
 const vietnameseLetters = /[\u00c0-\u024f\u1e00-\u1effĐđ]/u;
-const intentionalEnglishLocaleText = ["Tiếng Việt", "Âu Cơ", "Hòa Bình", "Thư"];
+const intentionalEnglishLocaleText = ["Tiếng Việt"];
 
 function collectStrings(value: unknown, keyPath = ""): Array<{ keyPath: string; value: string }> {
   if (typeof value === "string") return [{ keyPath, value }];

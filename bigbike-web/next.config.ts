@@ -232,6 +232,9 @@ const nextConfig: NextConfig = {
     // Keep the serialized srcset compact while preserving exact 1×–4× category icon sources
     // and sufficient 2×/3× sources for product cards, PDP media and brand marks.
     imageSizes: [...BIGBIKE_IMAGE_SIZES],
+    // 7 days instead of the 4-hour default. Uploaded media is never overwritten in place
+    // (MEDIA_RULE_008); give a changed file under public/brand a new name to show it sooner.
+    minimumCacheTTL: 604800,
     deviceSizes: [...BIGBIKE_DEVICE_SIZES],
     remotePatterns: [
       // cdn.bigbike.vn is legacy (old WordPress host, not a real CDN — see

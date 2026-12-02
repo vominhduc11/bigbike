@@ -4,11 +4,11 @@ import { useEffect, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import Link from "@/i18n/StorefrontLink";
 import { Button } from "@/components/ui/button";
-import { env } from "@/env";
+import { publicEnv } from "@/lib/public-env";
 import { toHomePath } from "@/lib/utils/routes";
 import type { Locale } from "@/i18n/locale";
 
-const API_BASE_URL = (env.NEXT_PUBLIC_API_BASE_URL ?? "http://localhost:8080").replace(/\/+$/, "");
+const API_BASE_URL = (publicEnv.NEXT_PUBLIC_API_BASE_URL ?? "http://localhost:8080").replace(/\/+$/, "");
 
 type ViewState = "loading" | "ready" | "submitting" | "success" | "error" | "missing";
 

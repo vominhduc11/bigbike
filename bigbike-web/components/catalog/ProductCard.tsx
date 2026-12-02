@@ -53,7 +53,12 @@ export function ProductCard({
   return (
     <article
       data-product-card
-      className={cn("group mt-8 flex h-full min-w-0 flex-col", className)}
+      className={cn(
+        "group mt-8 flex min-w-0 flex-col",
+        // A grid row already stretches its cards; h-full there would add the top margin twice.
+        layout === "carousel" && "h-full",
+        className,
+      )}
       // The card exposes three links to the same product (image, hover button, title). Listening
       // on the shared parent reports one `select_item` per click instead of three bindings that
       // are easy to let drift apart, and still covers keyboard activation, which also bubbles.
@@ -116,7 +121,7 @@ export function ProductCard({
           className={cn(
             "m-0 font-body text-product-card font-semibold",
             layout === "grid"
-              ? "line-clamp-2 min-h-10 leading-tight"
+              ? "min-h-10 flex-1 leading-tight"
               : "h-6 min-h-6 truncate leading-normal",
           )}
         >

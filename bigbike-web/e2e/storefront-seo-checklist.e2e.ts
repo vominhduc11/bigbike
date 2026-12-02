@@ -66,7 +66,7 @@ test("contact keeps a working browser email link", async ({ page }) => {
   }
 });
 
-test("catalog filter and certification images have adjacent accessible labels", async ({
+test("catalog filter logos and the certification badge have descriptive ALT text", async ({
   page,
 }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
@@ -75,11 +75,11 @@ test("catalog filter and certification images have adjacent accessible labels", 
   await expect(logoRows.first()).toBeVisible();
   for (const row of await logoRows.all()) {
     await expect(row.getByRole("checkbox")).toHaveAccessibleName(/\S/);
-    await expect(row.locator("img")).toHaveAttribute("alt", "");
+    await expect(row.locator("img")).toHaveAttribute("alt", /^Logo \S/);
   }
   const certification = page.locator('a[href^="https://online.gov.vn/"]');
   await expect(certification).toHaveAccessibleName(/Đã thông báo Bộ Công Thương/);
-  await expect(certification.locator("img")).toHaveAttribute("alt", "");
+  await expect(certification.locator("img")).toHaveAttribute("alt", /Đã thông báo Bộ Công Thương/);
 });
 
 test("all eight homepage category images have ALT text in the page language", async ({ page }) => {

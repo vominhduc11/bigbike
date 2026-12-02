@@ -1,6 +1,9 @@
 import { getTranslations } from "next-intl/server";
 import Link from "@/i18n/StorefrontLink";
-import { BUSINESS_IDENTITY, getBusinessRegistration } from "@/lib/content/business-identity";
+import {
+  getBusinessRegistration,
+  getBusinessRepresentative,
+} from "@/lib/content/business-identity";
 import type { PublicSiteSetting } from "@/lib/contracts/public";
 import { telHref } from "@/lib/utils/format";
 import { translatePath } from "@/lib/utils/routes";
@@ -25,7 +28,7 @@ export async function PolicyContact({
     <section className="mt-8 border-t border-border pt-6 text-a4-content leading-body">
       <h2 className="mb-4 text-a3-section font-bold uppercase text-foreground">{t("title")}</h2>
       <p className="mb-3 text-a5-meta">{getBusinessRegistration(locale)}</p>
-      <p className="mb-3">{t("representative", { name: BUSINESS_IDENTITY.representative })}</p>
+      <p className="mb-3">{t("representative", { name: getBusinessRepresentative(locale) })}</p>
       <dl className="grid gap-3">
         {address && (
           <div>

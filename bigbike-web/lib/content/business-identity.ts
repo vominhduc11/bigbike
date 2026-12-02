@@ -1,9 +1,27 @@
 /** Thông tin pháp nhân theo tài liệu của chủ shop ngày 01/10/2026 (POLICY_PAGE_RULE_004). */
-export const BUSINESS_IDENTITY = {
+const BUSINESS_IDENTITY = {
   name: "HỘ KINH DOANH BIGBIKE.VN - BẢO HỘ MÔ TÔ",
+  nameEn: "BIGBIKE.VN - MOTORCYCLE PROTECTIVE GEAR BUSINESS",
   representative: "Lý Ngọc Minh Thư",
+  representativeEn: "Ly Ngoc Minh Thu",
   registrationNumber: "079190004735",
 } as const;
+
+/** EN ghi tên tiếng Anh kèm tên đăng ký gốc trong ngoặc. */
+export function getBusinessName(locale: string): string {
+  return locale === "en"
+    ? `${BUSINESS_IDENTITY.nameEn} (${BUSINESS_IDENTITY.name})`
+    : BUSINESS_IDENTITY.name;
+}
+
+export function getBusinessRepresentative(locale: string): string {
+  return locale === "en" ? BUSINESS_IDENTITY.representativeEn : BUSINESS_IDENTITY.representative;
+}
+
+/** Tên người tư vấn Zalo hiển thị cho khách, EN không dấu. */
+export function getAdvisorName(locale: string): string {
+  return locale === "en" ? "Mrs. Thu" : "Mrs. Thư";
+}
 
 export function getBusinessLicense(locale: string): string {
   const details =
@@ -15,5 +33,5 @@ export function getBusinessLicense(locale: string): string {
 }
 
 export function getBusinessRegistration(locale: string): string {
-  return `${BUSINESS_IDENTITY.name} — ${getBusinessLicense(locale)}`;
+  return `${getBusinessName(locale)} — ${getBusinessLicense(locale)}`;
 }

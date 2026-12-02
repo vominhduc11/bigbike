@@ -441,8 +441,11 @@ published article as `GET /api/v1/articles/{slug}`. It returns `ApiDataResponse<
   back to the newest published articles so the sidebar is not empty.
 - `related` contains at most 4 published articles, newest-first, excluding both the current article
   and every id already returned in `featured`.
+- With `lang=en`, both groups only consider articles that have an English title and body
+  (`SEO_RULE_017`). The filter runs before manual picks, fallback and limits; either group can be
+  empty and never falls back to Vietnamese-only articles.
 - The response never exposes a public per-article view count. The service can return fewer cards
-  only when the published corpus itself is smaller than the requested count.
+  only when the eligible corpus itself is smaller than the requested count.
 
 `GET /api/v1/articles?featured=true` returns the manually selected published articles. `featured`
 is also a boolean on public and admin article payloads. This does not affect `homeExperience`,

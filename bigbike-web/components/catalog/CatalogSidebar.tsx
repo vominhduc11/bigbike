@@ -143,7 +143,7 @@ function FacetList({
                     {logoImage ? (
                       <MediaImage
                         image={logoImage}
-                        altFallback=""
+                        altFallback={t("brandLogoAlt", { name: row.label })}
                         width={96}
                         height={48}
                         fill

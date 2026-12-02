@@ -82,9 +82,11 @@ for (const locale of ["vi", "en"] as const) {
     await page.keyboard.press("Tab");
     await expect(information.locator("a").first()).toBeFocused();
     const policyLinks = getPolicyLinks(locale);
-    await expect(information.locator("a")).toHaveText(policyLinks.map(({ label }) => label));
+    // The sitemap link (SEO_RULE_016) follows the seven policies in the same group.
+    const policyAnchors = information.locator("[data-footer-menu-link] a");
+    await expect(policyAnchors).toHaveText(policyLinks.map(({ label }) => label));
     for (const [index, policy] of policyLinks.entries()) {
-      await expect(information.locator("a").nth(index)).toHaveAttribute(
+      await expect(policyAnchors.nth(index)).toHaveAttribute(
         "href",
         translatePath(policy.href, locale),
       );

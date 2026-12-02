@@ -49,3 +49,57 @@ Mốc checklist 49/100 và 3,76 giây được giữ để tham chiếu. So vớ
 - Trong Chromium ở kích thước điện thoại, đã kiểm thẻ sản phẩm, trang chi tiết, giá khuyến mãi và giá gốc, tìm kiếm toàn trang và tìm nhanh, giỏ nhanh, giỏ hàng, thanh toán. Biến thể size S giữ số tiền 2.340.000 đồng trong cả hai bản đo. Bản EN hiển thị `2,340,000 VND`, bản VI tiếp tục dùng quy ước tiếng Việt. Các lần thử dừng ở bước thanh toán trước khi đặt đơn.
 - Sitemap XML trên website công khai và bản thử đều trả 200 với 820 URL duy nhất. Có hai trang chủ, cặp bài VI/EN và hai danh mục cần kiểm. Hai sơ đồ HTML hoạt động. Kiểm trang 2 của danh sách và mẫu danh mục, thương hiệu tự khai URL chuẩn có `?page=2`. Đã đọc tiêu đề, mô tả và URL chuẩn của các trang vừa sửa trên bản build.
 - Chưa triển khai bản sửa hay áp dụng SQL vào dữ liệu đang phục vụ BigBike.vn. Việc làm mới ảnh chia sẻ trong bộ nhớ đệm của mạng xã hội và kiểm lại bản công khai chờ lần triển khai được phép.
+
+## Đợt bổ sung trên máy local, tối 02/12/2026
+
+Đọc lại toàn bộ 15 tab và 22 ảnh của [checklist On Digitals](https://docs.google.com/spreadsheets/d/13qgsg6KDy6pNnBakotLThdAlPFxn7dmS8JAFBa9821w/edit?gid=1870250634#gid=1870250634). Phạm vi sửa do chủ shop đồng ý gồm chân trang EN, ALT, bài gợi ý EN và tên sản phẩm bị cắt. Sau đó chủ shop yêu cầu làm mọi việc làm được trên máy local, gồm phần tốc độ.
+
+| Mục | Cách xử lý | Căn cứ |
+| --- | --- | --- |
+| Chân trang EN | Tên tiếng Anh kèm tên đăng ký gốc trong ngoặc, địa chỉ và người đại diện không dấu. Khối thông tin đơn vị ở trang chính sách EN dùng cùng nguồn. `V1102` đổi đúng chuỗi địa chỉ và tên người tư vấn trong hai nội dung EN của Cài đặt. | `POLICY_PAGE_RULE_004` |
+| ALT rỗng | Bảy logo hãng trong bộ lọc và huy hiệu Bộ Công Thương có ALT theo ngôn ngữ trang. Ảnh nền khối video và điểm ảnh đo lường giữ ALT rỗng. | `SEO_RULE_019` |
+| ALT bài viết EN | Ảnh bìa dùng chung không còn trả ALT tiếng Việt ở EN. Thiếu ALT tiếng Anh thì web dùng tiêu đề bài. | `SEO_RULE_019` |
+| Bài gợi ý EN | Hai khối gợi ý chỉ lấy bài đủ tiêu đề và nội dung tiếng Anh. | `ARTICLE_RULE_004`, `SEO_RULE_017` |
+| Tên sản phẩm | Thẻ ở lưới danh sách hiện đủ tên, giá vẫn thẳng hàng. Đo trên 24 thẻ EN của trang công khai, số tên bị cắt giảm từ 17 xuống 0 ở 390 px, từ 24 xuống 0 ở 768 px và từ 6 xuống 0 ở 1440 px. | `SEO_RULE_020` |
+
+Đã kiểm:
+
+- Web đạt 819 kiểm tra Vitest, TypeScript, ESLint và build. Bản build chạy ở cổng 3018 đạt 2/2 kịch bản chân trang VI/EN. Kịch bản này được cập nhật vì còn đếm thiếu liên kết sơ đồ trang thêm ở đợt trước.
+- `V1102` chạy trên PostgreSQL 16 tạm của bộ kiểm thử, sau toàn bộ migration trước đó.
+
+Chưa kiểm:
+
+- Dữ liệu hiện hành của VPS. Dữ liệu local cũ từ tháng 8 không nâng được quá V1028, vì V1029 yêu cầu 109 sản phẩm được gán bảng size và dữ liệu này chỉ khớp 62. Giữ nguyên điều kiện của migration. Trước khi nâng cấp đã sao lưu ra `backups/bigbike-local-1020_20261202.dump` và cập nhật checksum V1005, tệp chỉ đổi một dòng chú thích. Phần thử trên máy dùng cơ sở dữ liệu riêng ở mục dưới.
+- Chưa triển khai lên website.
+
+Phát hiện thêm: trang `/sp/?page=2` công khai bị ngắt giữa chừng 2 trong 9 lượt tải dù trả 200, sáu lượt liên tiếp sau đó đều đủ. Trang chủ, `/sp/` và trang đối chứng ngoài BigBike không gặp. Chưa xác định nguyên nhân, cần đối chiếu log Nginx trước khi đóng mục "Lỗi tải trang không ổn định".
+
+### Thử trên dữ liệu máy local
+
+Chạy backend và web build từ mã hiện tại với cơ sở dữ liệu thử riêng `bigbike_seo_test`. Cấu trúc dựng từ đầu tới V1102, dữ liệu danh mục và bài viết chép từ bản local cũ. Email và Gemini được tắt trong bản thử. Dữ liệu local cũ giữ nguyên.
+
+- Bộ lọc VI/EN có ALT cho mọi logo, huy hiệu có ALT đúng ngôn ngữ. Hai trang danh sách không còn ảnh thiếu ALT.
+- 24 thẻ sản phẩm ở 390, 768 và 1440 px, VI và EN, không có tên bị cắt, không đè thẻ và không cuộn ngang. Ở 768 px bản VI có một hàng lệch giá.
+- Sáu bài EN đều có bốn bài cuối trang và năm bài cột bên, không có tiêu đề hay ALT tiếng Việt.
+- Trang chủ, Liên hệ và Giới thiệu EN chỉ còn chữ tiếng Việt trong ngoặc của tên pháp lý. Tên người tư vấn ở Liên hệ và hai trang chọn size EN được sửa cùng đợt.
+- Chạy 146 kịch bản Playwright liên quan, 72 đạt, 1 bỏ qua và 73 trượt. Chạy lại đúng 73 kịch bản này trên web build từ HEAD `a5ac420b5`, cùng địa chỉ và dữ liệu, có 70 kịch bản cũng trượt. Nhóm lỗi chính là dữ liệu local thiếu hai biểu tượng menu, vài sản phẩm, thương hiệu và bài viết bản mới. Ba kịch bản còn lại quá 90 giây khi máy tải cao và đạt 9/9 khi lặp lại trên bản mới.
+
+### Tốc độ
+
+Đo bằng Playwright của dự án, màn hình 412 × 823, CPU chậm 4×, mạng 1,6 Mbps và trễ 150 ms. Bản trước là HEAD `a5ac420b5`, hai bản chạy trên cùng máy và đo xen kẽ. Đây không phải điểm Lighthouse và chưa có GA4, Meta hay Cloudflare.
+
+| Chỉ số trang chủ | Trước | Sau |
+| --- | ---: | ---: |
+| Dữ liệu tải lần đầu | 709 KB | 576 KB |
+| Trong đó JavaScript | 376 KB | 307 KB |
+| LCP, trung vị ba vòng | 2,75 s | 2,62 s |
+| Tải xong trang, trung vị ba vòng | 3,62 s | 3,25 s |
+| TBT, trung vị 12 lượt | 243 ms | 178 ms |
+
+- Danh sách liên kết chân trang dựng ở máy chủ. Trước đó mọi trang tải kèm toàn bộ nội dung các trang chính sách.
+- Mã trình duyệt không còn kéo Zod qua `env.ts`. SDK Sentry chỉ tải khi có DSN và có lỗi cần báo.
+- Trang chủ không tự tải trước chính nó.
+- Ảnh tối ưu lưu đệm 7 ngày thay cho 4 giờ.
+- Không bật AVIF. Ba banner thử nhỏ hơn WebP từ 11% đến 29% nhưng tốn CPU gấp 3–6 lần khi nén, trong khi web production từng hết bộ nhớ.
+
+Mục tiêu Performance ≥ 90 và LCP ≤ 2,5 giây chưa được chứng minh. Cần đo lại bằng PageSpeed Insights sau khi nạp lên website.

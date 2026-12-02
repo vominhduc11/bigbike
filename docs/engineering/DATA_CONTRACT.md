@@ -1,6 +1,6 @@
 # Data Contract
 
-SEO_RULE_017. `articles.cover_image_url_en` và `cover_image_alt_en` là ảnh bìa tiếng Anh tùy chọn cho bài đã biên tập, dùng ảnh có sẵn trong kho BigBike. API công khai trả ảnh đã chọn theo ngôn ngữ qua trường `coverImage` hiện có. Các cột ảnh gốc vẫn là nguồn hiển thị ở VI và khi chưa có ảnh bìa EN.
+SEO_RULE_017. `articles.cover_image_url_en` và `cover_image_alt_en` là ảnh bìa tiếng Anh tùy chọn cho bài đã biên tập, dùng ảnh có sẵn trong kho BigBike. API công khai trả ảnh đã chọn theo ngôn ngữ qua trường `coverImage` hiện có. Các cột ảnh gốc vẫn là nguồn hiển thị ở VI và khi chưa có ảnh bìa EN. Khi đọc EN, `coverImage.alt` chỉ lấy từ `cover_image_alt_en`; cột này trống thì trả `null` để web dùng tiêu đề bài (`SEO_RULE_019`).
 
 Theo `SEO_RULE_018`, V1101 dùng các trường hiện có để cập nhật bản EN của bài `quan-ao-bao-ho-xe-may`. Migration chỉ cập nhật phiên bản nội dung đã đối chiếu và giữ nguyên dữ liệu VI.
 ## Canonical Data Notes

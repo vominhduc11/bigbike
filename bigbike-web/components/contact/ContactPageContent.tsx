@@ -11,6 +11,7 @@ import {
   ChevronRight,
   ExternalLink,
 } from "lucide-react";
+import { getAdvisorName } from "@/lib/content/business-identity";
 import { Button } from "@/components/ui/button";
 import { getStoreHours, isStoreOpenAt } from "@/lib/content/store-hours";
 import { Container } from "@/components/layout/Container";
@@ -479,7 +480,9 @@ export function ContactPageContent({ contact }: { contact: ContactInfo }) {
                 {zaloPhone && contact.zaloUrl && (
                   <div className="text-a5-meta" style={{ marginTop: 4, color: COLORS.muted }}>
                     {vi ? "Zalo: " : "Zalo: "}
-                    <span className="font-semibold text-foreground">{zaloPhone} · Mrs. Thư</span>
+                    <span className="font-semibold text-foreground">
+                      {zaloPhone} · {getAdvisorName(locale)}
+                    </span>
                   </div>
                 )}
               </InfoRow>
@@ -499,7 +502,7 @@ export function ContactPageContent({ contact }: { contact: ContactInfo }) {
                 href={contact.zaloUrl}
                 bg={SOCIAL_BRAND_COLORS.zalo}
                 icon={<span>Z</span>}
-                name="Zalo · Mrs. Thư"
+                name={`Zalo · ${getAdvisorName(locale)}`}
                 sub={vi ? "Tư vấn nhanh nhất" : "Fastest response"}
                 analyticsChannel="zalo"
               />

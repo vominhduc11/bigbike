@@ -6,13 +6,14 @@ import { getTranslations } from "next-intl/server";
 import { LocalizedSetting } from "@/components/i18n/LocalizedSetting";
 import { Tr } from "@/components/i18n/Tr";
 import { Container } from "@/components/layout/Container";
-import {
-  FooterMenuLinks,
-  FooterSections,
-  FooterSupportLinks,
-} from "@/components/layout/FooterMenuLinks";
+import { FooterMenuLinks, FooterSupportLinks } from "@/components/layout/FooterMenuLinks";
+import { FooterSections } from "@/components/layout/FooterSections";
 import { SOCIAL_LINK_LABELS } from "@/lib/content/social-links";
-import { BUSINESS_IDENTITY, getBusinessLicense } from "@/lib/content/business-identity";
+import {
+  getBusinessLicense,
+  getBusinessName,
+  getBusinessRepresentative,
+} from "@/lib/content/business-identity";
 import { Button } from "@/components/ui/button";
 import { listPublicSettings } from "@/lib/api/public-api";
 import { cn } from "@/lib/utils";
@@ -37,7 +38,7 @@ import { MediaImage } from "@/components/ui/MediaImage";
  *
  * vi/en: `i18n/request.ts` cố định locale server là "vi" (route tĩnh ISR, không đọc
  * cookie) nên component server này luôn fetch settings ở CẢ 2 ngôn ngữ (vi + en) rồi
- * giao việc chọn hiển thị cho client component `LocalizedSetting`/`FooterMenuLinks`
+ * giao việc chọn hiển thị cho client component `LocalizedSetting`
  * (đọc `useLocale()` phía client, đổi ngay khi bấm nút chuyển vi/en, không cần tải
  * lại trang).
  */
@@ -84,19 +85,27 @@ function SocialSvgIcon({ name }: { name: SocialChannel }) {
 /** Footer bigbike.vn dùng Tailwind + Radix. */
 export async function Footer({ locale }: { locale: Locale }) {
   const t = await getTranslations({ locale, namespace: "Footer" });
+  const sitemap = await getTranslations({ locale, namespace: "Sitemap" });
   const [policyVi, policyEn] = await Promise.all([
     getTranslations({ locale: "vi", namespace: "PolicyContact" }),
     getTranslations({ locale: "en", namespace: "PolicyContact" }),
   ]);
   const settingsResult = await listPublicSettings(locale);
   const settingDescription = pickSetting(settingsResult.data ?? [], ["footer_description"]);
-  const representativeValues = { name: BUSINESS_IDENTITY.representative };
+  const representativeVi = policyVi("representative", { name: getBusinessRepresentative("vi") });
+  const representativeEn = policyEn("representative", { name: getBusinessRepresentative("en") });
   const businessDetails = (
     <div
       data-footer-business-details
       className="grid min-w-0 grid-cols-1 gap-x-10 gap-y-3 text-a4-content leading-body text-white [overflow-wrap:anywhere] md:grid-cols-2"
     >
-      <p className="m-0 font-bold text-brand-on-dark md:col-span-2">{BUSINESS_IDENTITY.name}</p>
+      <p className="m-0 font-bold text-brand-on-dark md:col-span-2">
+        <LocalizedSetting
+          vi={getBusinessName("vi")}
+          en={getBusinessName("en")}
+          fallback={getBusinessName(locale)}
+        />
+      </p>
       <p className="m-0">
         <Tr ns="PolicyContact" k="address" />: <Tr ns="Footer" k="address" />
       </p>
@@ -119,9 +128,9 @@ export async function Footer({ locale }: { locale: Locale }) {
       </p>
       <p className="m-0">
         <LocalizedSetting
-          vi={policyVi("representative", representativeValues)}
-          en={policyEn("representative", representativeValues)}
-          fallback={(locale === "en" ? policyEn : policyVi)("representative", representativeValues)}
+          vi={representativeVi}
+          en={representativeEn}
+          fallback={locale === "en" ? representativeEn : representativeVi}
         />
       </p>
       <a
@@ -132,14 +141,11 @@ export async function Footer({ locale }: { locale: Locale }) {
       >
         <MediaImage
           image={{ url: "/brand/commerce-certification.png", width: 230, height: 86 }}
-          altFallback=""
+          altFallback={t("commerceNotification")}
           fill
           sizes="176px"
           className="object-contain"
         />
-        <span className="sr-only">
-          <Tr ns="Footer" k="commerceNotification" />
-        </span>
       </a>
     </div>
   );
@@ -216,12 +222,12 @@ export async function Footer({ locale }: { locale: Locale }) {
               {
                 value: "menu",
                 title: <Tr ns="Footer" k="infoHeading" />,
-                content: <FooterMenuLinks />,
+                content: <FooterMenuLinks locale={locale} sitemapLabel={sitemap("title")} />,
               },
               {
                 value: "support",
                 title: <Tr ns="Footer" k="warrantyGuidesHeading" />,
-                content: <FooterSupportLinks />,
+                content: <FooterSupportLinks locale={locale} />,
               },
               {
                 value: "social",
@@ -279,6 +285,7 @@ export async function Footer({ locale }: { locale: Locale }) {
           <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-4 border-t border-white/15 pt-6">
             <Link
               href={toHomePath(locale)}
+              prefetch={false}
               className="flex min-h-11 shrink-0 items-center no-underline! focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-white"
             >
               <MediaImage

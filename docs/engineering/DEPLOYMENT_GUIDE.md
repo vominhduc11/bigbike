@@ -6,6 +6,10 @@ SEO_RULE_016. Sau khi nạp bản web, tải và đọc toàn bộ XML công kha
 
 Đường chuyển tiếp website `bigbike.vn` dùng `proxy_max_temp_file_size 0` để giữ bộ đệm phản hồi trong bộ nhớ. Ngày 02/12, nhật ký Nginx khớp từng lượt sitemap và feed công khai bị cắt với lỗi ghi tại `/var/lib/nginx/proxy`. Lấy cấu hình vhost đang chạy làm gốc và giữ bản sao trước khi thêm chỉ thị. Dùng `nginx -t` trước khi nạp lại cấu hình, rồi kiểm toàn bộ nội dung XML qua Cloudflare.
 
+Ảnh đã tối ưu (`/_next/image`) được lưu đệm 7 ngày qua `images.minimumCacheTTL` trong `bigbike-web/next.config.ts`. Kho ảnh không ghi đè tệp cũ theo `MEDIA_RULE_008` nên ảnh quản trị thay mới luôn có địa chỉ mới. Khi thay một tệp trong `bigbike-web/public/brand`, đặt tên tệp mới nếu cần khách thấy ngay, vì trình duyệt có thể giữ ảnh cũ tới 7 ngày.
+
+Mã chạy ở trình duyệt đọc biến `NEXT_PUBLIC_*` qua `bigbike-web/lib/public-env.ts`. `bigbike-web/env.ts` vẫn kiểm các biến này lúc build và chỉ được dùng ở máy chủ.
+
 ## Docker Compose Defaults
 
 | Service | Current default | Status | Evidence |

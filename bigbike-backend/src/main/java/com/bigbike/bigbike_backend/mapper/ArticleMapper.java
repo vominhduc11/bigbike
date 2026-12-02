@@ -81,7 +81,9 @@ public interface ArticleMapper {
         if ("en".equals(locale) && entity.getCoverImageUrlEn() != null && !entity.getCoverImageUrlEn().isBlank()) {
             return toImageAsset(null, entity.getCoverImageUrlEn(), entity.getCoverImageAltEn(), null, null, null);
         }
-        return toImageAsset(entity.getCoverImageId(), entity.getCoverImageUrl(), entity.getCoverImageAlt(),
+        // SEO_RULE_019: the shared cover's stored ALT is Vietnamese; null lets the web use the title.
+        String alt = "en".equals(locale) ? entity.getCoverImageAltEn() : entity.getCoverImageAlt();
+        return toImageAsset(entity.getCoverImageId(), entity.getCoverImageUrl(), alt,
                 entity.getCoverImageWidth(), entity.getCoverImageHeight(), entity.getCoverImageMimeType());
     }
 

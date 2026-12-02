@@ -123,3 +123,15 @@ describe("ProductCard - ảnh responsive", () => {
     expect(image).toHaveClass("absolute", "inset-0", "h-full", "w-full", "object-contain");
   });
 });
+
+describe("ProductCard - tên sản phẩm", () => {
+  it("hiện đủ tên ở lưới danh sách và giữ một dòng trong băng chuyền", () => {
+    const name = "Ngàm nam châm khoá chống rơi khớp bi 1 inch cho DJI Osmo Action 6 Kewig X4-B6";
+    const { rerender } = render(<ProductCard product={makeProduct({ name })} />);
+    const heading = () => screen.getByRole("heading", { name });
+    expect(heading().className).not.toMatch(/line-clamp|truncate/);
+
+    rerender(<ProductCard product={makeProduct({ name })} layout="carousel" />);
+    expect(heading()).toHaveClass("truncate");
+  });
+});

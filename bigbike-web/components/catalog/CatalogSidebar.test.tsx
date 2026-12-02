@@ -5,7 +5,8 @@ import { CatalogSidebar } from "@/components/catalog/CatalogSidebar";
 import type { CatalogFacets } from "@/lib/contracts/public";
 
 vi.mock("next-intl", () => ({
-  useTranslations: () => (key: string, values?: { count?: number }) => values?.count == null ? key : `${key} ${values.count}`,
+  useTranslations: () => (key: string, values?: { count?: number; name?: string }) =>
+    [key, values?.count ?? values?.name].filter((part) => part != null).join(" "),
 }));
 
 /* eslint-disable @next/next/no-img-element */
@@ -73,6 +74,7 @@ describe("CatalogSidebar brand logos", () => {
     expect(slots[0]?.querySelector("img")).toHaveAttribute("src", "/media/brand-logos/agv.png");
     expect(slots[0]?.querySelector("img")).toHaveClass("absolute", "inset-0", "h-full", "w-full", "object-contain");
     expect(slots[0]?.querySelector("img")).toHaveAttribute("sizes", "96px");
+    expect(slots[0]?.querySelector("img")).toHaveAttribute("alt", "brandLogoAlt AGV");
     expect(slots[1]).toHaveTextContent("AL");
     expect(slots[2]).toHaveTextContent("EX");
     expect(screen.getByRole("checkbox", { name: "AGV (24)" })).toBeVisible();

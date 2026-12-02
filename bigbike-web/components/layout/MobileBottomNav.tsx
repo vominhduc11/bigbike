@@ -122,7 +122,11 @@ export function MobileBottomNav() {
     >
       <div className="grid auto-rows-fr grid-cols-2 pt-1 @min-[24em]/bottom-nav:grid-cols-4">
         <Button asChild variant="ghost" className={tabClass(homeActive)}>
-          <Link href={toHomePath(locale)} aria-current={homeActive ? "page" : undefined}>
+          <Link
+            href={toHomePath(locale)}
+            prefetch={homeActive ? false : null}
+            aria-current={homeActive ? "page" : undefined}
+          >
             {homeActive && <ActiveBar />}
             <Home className="size-6 shrink-0" aria-hidden />
             <span

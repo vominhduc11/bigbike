@@ -1,6 +1,5 @@
 "use client";
 
-import * as Sentry from "@sentry/nextjs";
 import { sanitizeStorefrontPath } from "./sentry-privacy";
 
 export type StorefrontOperation = "checkout" | "add_to_cart" | "login" | "register" | "route_error";
@@ -34,11 +33,22 @@ export function reportStorefrontFailure(operation: StorefrontOperation, error: u
   const safeError = new Error("Storefront operation failed");
   if (error instanceof Error && error.stack) safeError.stack = error.stack;
 
-  Sentry.withScope((scope) => {
-    scope.setTag("storefront.operation", operation);
-    scope.setTag("storefront.route", currentPath());
-    scope.setTag("storefront.failure_kind", status ? `http_${Math.floor(status / 100)}xx` : "network_or_runtime");
-    Sentry.captureException(safeError);
-  });
+  // Most visits never report an error: load the SDK only when one occurs and a DSN is set.
+  if (process.env.NEXT_PUBLIC_SENTRY_DSN) {
+    const route = currentPath();
+    void import("@sentry/nextjs")
+      .then((Sentry) =>
+        Sentry.withScope((scope) => {
+          scope.setTag("storefront.operation", operation);
+          scope.setTag("storefront.route", route);
+          scope.setTag(
+            "storefront.failure_kind",
+            status ? `http_${Math.floor(status / 100)}xx` : "network_or_runtime",
+          );
+          Sentry.captureException(safeError);
+        }),
+      )
+      .catch(() => undefined);
+  }
   return true;
 }

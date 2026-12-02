@@ -41,7 +41,7 @@ class PerformanceCiSchemaMigrationPostgresTest {
                 .load();
         var result = flyway.migrate();
         assertThat(result.success).isTrue();
-        assertThat(flyway.info().current().getVersion().getVersion()).isEqualTo("1101");
+        assertThat(flyway.info().current().getVersion().getVersion()).isEqualTo("1102");
         flyway.validate();
 
         try (var connection = DriverManager.getConnection(
@@ -56,6 +56,19 @@ class PerformanceCiSchemaMigrationPostgresTest {
             try (var rows = statement.executeQuery("SELECT count(*) FROM products WHERE id LIKE 'tc-size-product-%'")) {
                 assertThat(rows.next()).isTrue();
                 assertThat(rows.getLong(1)).isEqualTo(109);
+            }
+            // V1102: English shop copy drops diacritics, the Vietnamese copy keeps them.
+            try (var rows = statement.executeQuery("""
+                    SELECT count(*) FILTER (WHERE setting_value LIKE '%79/30/52 Âu Cơ%'),
+                           count(*) FILTER (WHERE setting_value_en LIKE '%79/30/52 Au Co, Hoa Binh Ward%'),
+                           count(*) FILTER (WHERE setting_value_en LIKE '%Âu Cơ%' OR setting_value_en LIKE '%Mrs. Thư%')
+                    FROM site_settings
+                    WHERE setting_key IN ('footer_description', 'home_content_bottom_html')
+                    """)) {
+                assertThat(rows.next()).isTrue();
+                assertThat(rows.getLong(1)).isEqualTo(2);
+                assertThat(rows.getLong(2)).isEqualTo(2);
+                assertThat(rows.getLong(3)).isZero();
             }
         }
     }

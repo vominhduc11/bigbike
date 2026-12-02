@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import { Ruler } from "lucide-react";
+import { getAdvisorName } from "@/lib/content/business-identity";
 import { getStoreHours } from "@/lib/content/store-hours";
 import { telHref } from "@/lib/utils/format";
 
@@ -484,7 +485,7 @@ export function ClothingSizeGuideContent({ locale }: { locale: string }) {
             >
               {ZALO}
             </a>{" "}
-            <span className="text-muted-foreground">(Mrs. Thư)</span>
+            <span className="text-muted-foreground">({getAdvisorName(locale)})</span>
           </span>
           <span>
             {t(lang, COPY.hotline)}:{" "}

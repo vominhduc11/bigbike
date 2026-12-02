@@ -68,6 +68,7 @@ function HeaderMenuLink({
   return (
     <Link
       href={href}
+      prefetch={current ? false : null}
       target={node.openInNewTab ? "_blank" : undefined}
       rel={node.openInNewTab ? "noopener" : undefined}
       aria-current={current ? "page" : undefined}

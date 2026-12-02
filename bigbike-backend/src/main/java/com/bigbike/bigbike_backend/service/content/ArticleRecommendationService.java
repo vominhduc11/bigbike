@@ -2,6 +2,7 @@ package com.bigbike.bigbike_backend.service.content;
 
 import com.bigbike.bigbike_backend.api.error.NotFoundException;
 import com.bigbike.bigbike_backend.domain.catalog.PublishStatus;
+import com.bigbike.bigbike_backend.domain.catalog.SeoIndexPolicy;
 import com.bigbike.bigbike_backend.domain.content.Article;
 import com.bigbike.bigbike_backend.domain.content.ArticleRecommendations;
 import com.bigbike.bigbike_backend.mapper.ArticleMapper;
@@ -32,7 +33,13 @@ public class ArticleRecommendationService {
                 .or(() -> articleJpaRepository.findBySlugEn(slug))
                 .filter(article -> article.getPublishStatus() == PublishStatus.PUBLISHED)
                 .orElseThrow(() -> new NotFoundException("Article not found."));
-        List<ArticleEntity> publishedArticles = articleJpaRepository.findByPublishStatus(PublishStatus.PUBLISHED);
+        String resolvedLocale = normalizeLocale(locale);
+        // SEO_RULE_017: English pages only recommend articles that have an English title and body.
+        List<ArticleEntity> publishedArticles = articleJpaRepository.findByPublishStatus(PublishStatus.PUBLISHED)
+                .stream()
+                .filter(article -> !"en".equals(resolvedLocale)
+                        || SeoIndexPolicy.articleEnglishReady(article.getTitleEn(), article.getBodyEn()))
+                .toList();
 
         Comparator<ArticleEntity> newestFirst = Comparator
                 .comparing(ArticleRecommendationService::publicationInstant, Comparator.reverseOrder())
@@ -59,10 +66,10 @@ public class ArticleRecommendationService {
                 .filter(article -> !excludedIds.contains(article.getId()))
                 .sorted(newestFirst)
                 .limit(RELATED_LIMIT)
-                .map(article -> articleMapper.toDomain(article, normalizeLocale(locale), false))
+                .map(article -> articleMapper.toDomain(article, resolvedLocale, false))
                 .toList();
         List<Article> featuredArticles = featured.stream()
-                .map(article -> articleMapper.toDomain(article, normalizeLocale(locale), false))
+                .map(article -> articleMapper.toDomain(article, resolvedLocale, false))
                 .toList();
         return new ArticleRecommendations(featuredArticles, related);
     }

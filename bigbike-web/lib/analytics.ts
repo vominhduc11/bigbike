@@ -2,7 +2,7 @@ import { translatePath } from "@/lib/utils/routes";
 import type { Cart, CartItem, OrderDetail, OrderLineItem } from "@/lib/contracts/commerce";
 import type { Product, ProductVariant } from "@/lib/contracts/public";
 import { derivePricing } from "@/lib/pricing";
-import { env } from "@/env";
+import { publicEnv } from "@/lib/public-env";
 import { REVIEW_LINK_WAIT_MS } from "@/lib/review-link";
 
 declare global {
@@ -101,7 +101,7 @@ export function trackReviewLinkOpen(onComplete: () => void): () => void {
   };
   const deadlineTimer = window.setTimeout(complete, REVIEW_LINK_WAIT_MS);
   const attempt = () => {
-    if (finished || sent || !env.NEXT_PUBLIC_GA4_MEASUREMENT_ID) return;
+    if (finished || sent || !publicEnv.NEXT_PUBLIC_GA4_MEASUREMENT_ID) return;
     const remainingMs = REVIEW_LINK_WAIT_MS - (Date.now() - startedAt);
     if (remainingMs <= 0) return;
     if (typeof window.gtag !== "function") {
@@ -111,7 +111,7 @@ export function trackReviewLinkOpen(onComplete: () => void): () => void {
     sent = true;
     try {
       sendEvent("review_link_open", {
-        send_to: env.NEXT_PUBLIC_GA4_MEASUREMENT_ID,
+        send_to: publicEnv.NEXT_PUBLIC_GA4_MEASUREMENT_ID,
         page_location: window.location.href,
         transport_type: "beacon",
         event_timeout: Math.max(1, remainingMs - 50),
@@ -203,7 +203,7 @@ function sendMetaEvent(
  * checkout. The value contains no customer-entered data.
  */
 export function getAnalyticsClientId(
-  measurementId = env.NEXT_PUBLIC_GA4_MEASUREMENT_ID,
+  measurementId = publicEnv.NEXT_PUBLIC_GA4_MEASUREMENT_ID,
   timeoutMs = 800,
 ): Promise<string | undefined> {
   if (typeof window === "undefined" || !measurementId) {

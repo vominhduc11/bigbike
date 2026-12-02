@@ -194,6 +194,7 @@ export function HeaderClient({ menuNodesVi, menuNodesEn, contact }: HeaderClient
             <div className="flex h-full shrink-0 items-start md:min-w-0 md:flex-1 min-[1261px]:w-52.5 min-[1261px]:flex-none">
               <Link
                 href={toHomePath(locale as Locale)}
+                prefetch={false}
                 data-header-logo
                 aria-label={t("homeAriaLabel")}
                 onClick={() => {

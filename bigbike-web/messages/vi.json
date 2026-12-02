@@ -391,6 +391,7 @@
     "filterToggleCollapse": "Thu gọn bộ lọc",
     "brandSearchPlaceholder": "Tìm thương hiệu...",
     "brandSearchAria": "Tìm kiếm thương hiệu",
+    "brandLogoAlt": "Logo {name}",
     "promoBannerAlt": "Khuyến mãi BigBike",
     "promoBannerAria": "Xem khuyến mãi",
     "sortAria": "Phân trang",

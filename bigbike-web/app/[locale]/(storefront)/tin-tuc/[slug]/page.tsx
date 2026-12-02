@@ -186,7 +186,13 @@ export default async function ArticleDetailPage({ params }: ArticleDetailPagePro
 }
 
 async function newestFallback(article: Article, locale: Locale) {
-  const result = await listArticles({ page: 1, size: 10, sort: "publishedAt:desc", lang: locale });
+  const result = await listArticles({
+    page: 1,
+    size: 10,
+    sort: "publishedAt:desc",
+    translatedOnly: locale === "en",
+    lang: locale,
+  });
   const candidates = excludeArticle(result.data ?? [], article.id);
   return {
     featured: candidates.slice(0, 5),

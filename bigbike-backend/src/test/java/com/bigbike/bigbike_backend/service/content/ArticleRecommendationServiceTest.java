@@ -2,6 +2,7 @@ package com.bigbike.bigbike_backend.service.content;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
@@ -31,7 +32,7 @@ class ArticleRecommendationServiceTest {
         articleRepository = mock(ArticleJpaRepository.class);
         articleMapper = mock(ArticleMapper.class);
         service = new ArticleRecommendationService(articleRepository, articleMapper);
-        when(articleMapper.toDomain(any(ArticleEntity.class), eq("vi"), eq(false)))
+        when(articleMapper.toDomain(any(ArticleEntity.class), anyString(), eq(false)))
                 .thenAnswer(invocation -> toArticle(invocation.getArgument(0)));
     }
 
@@ -77,6 +78,33 @@ class ArticleRecommendationServiceTest {
 
         assertThat(ids(result.featured())).containsExactly("newest", "middle", "older");
         assertThat(result.related()).isEmpty();
+    }
+
+    @Test
+    void englishPageOnlyRecommendsArticlesWithEnglishTitleAndBody() {
+        ArticleEntity current = translated(published("current", "current", "2026-09-20T00:00:00Z", false));
+        ArticleEntity pickedVietnameseOnly = published("picked-vi", "picked-vi", "2026-09-19T00:00:00Z", true);
+        ArticleEntity titleOnly = published("title-only", "title-only", "2026-09-18T00:00:00Z", false);
+        titleOnly.setTitleEn("English title");
+        ArticleEntity pickedEnglish = translated(published("picked-en", "picked-en", "2026-09-10T00:00:00Z", true));
+        ArticleEntity english = translated(published("english", "english", "2026-09-09T00:00:00Z", false));
+        when(articleRepository.findBySlug("current")).thenReturn(Optional.of(current));
+        when(articleRepository.findByPublishStatus(PublishStatus.PUBLISHED)).thenReturn(
+                List.of(current, pickedVietnameseOnly, titleOnly, pickedEnglish, english));
+
+        ArticleRecommendations en = service.getRecommendations("current", "en");
+        assertThat(ids(en.featured())).containsExactly("picked-en");
+        assertThat(ids(en.related())).containsExactly("english");
+
+        ArticleRecommendations vi = service.getRecommendations("current", "vi");
+        assertThat(ids(vi.featured())).containsExactly("picked-vi", "picked-en");
+        assertThat(ids(vi.related())).containsExactly("title-only", "english");
+    }
+
+    private static ArticleEntity translated(ArticleEntity article) {
+        article.setTitleEn("English title");
+        article.setBodyEn("<p>English body</p>");
+        return article;
     }
 
     private static ArticleEntity published(String id, String slug, String publishedAt, boolean featured) {

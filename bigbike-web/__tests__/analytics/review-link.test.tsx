@@ -4,7 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 const config = vi.hoisted(() => ({
   NEXT_PUBLIC_GA4_MEASUREMENT_ID: "G-TESTDEV500" as string | undefined,
 }));
-vi.mock("@/env", () => ({ env: config }));
+vi.mock("@/lib/public-env", () => ({ publicEnv: config }));
 import { trackReviewLinkOpen } from "@/lib/analytics";
 function callback() {
   return (

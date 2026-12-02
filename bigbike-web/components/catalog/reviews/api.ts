@@ -1,8 +1,11 @@
 import type { ReviewsData, SortKey } from "./types";
-import { env } from "@/env";
+import { publicEnv } from "@/lib/public-env";
 
 export const PAGE_SIZE = 10;
-const API_BASE_URL = (env.NEXT_PUBLIC_API_BASE_URL ?? "http://localhost:8080").replace(/\/+$/, "");
+const API_BASE_URL = (publicEnv.NEXT_PUBLIC_API_BASE_URL ?? "http://localhost:8080").replace(
+  /\/+$/,
+  "",
+);
 
 function getErrorMessage(payload: unknown, fallback: string) {
   if (payload && typeof payload === "object" && "error" in payload) {

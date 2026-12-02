@@ -36,7 +36,7 @@ describe("public copy audit", () => {
     expect(vi.Footer.address).toBe(
       "79/30/52 Âu Cơ, Phường Hòa Bình, Thành phố Hồ Chí Minh, Việt Nam",
     );
-    expect(en.Footer.address).toBe("79/30/52 Âu Cơ, Hòa Bình Ward, Ho Chi Minh City, Vietnam");
+    expect(en.Footer.address).toBe("79/30/52 Au Co, Hoa Binh Ward, Ho Chi Minh City, Vietnam");
     expect(vi.StaticPage.advisorThu).toContain("0764.640.679");
     expect(en.StaticPage.advisorThu).toContain("0764.640.679");
 
