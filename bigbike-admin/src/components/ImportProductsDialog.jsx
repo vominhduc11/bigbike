@@ -178,7 +178,13 @@ export function ImportProductsDialog({ file, open, onClose }) {
       ))}
       {row.warnings?.map((item, index) => (
         <div key={`w-${index}`} className="text-warning">
-          {item.message}
+          {item.code === 'CHOICE_PRODUCT_PRICE_IGNORED'
+            ? t('import.choiceProductPriceIgnored')
+            : item.code === 'CHOICE_PRICE_MISSING'
+              ? t('import.choicePriceMissing', {
+                  row: Number(item.field?.match(/\[(\d+)\]/)?.[1] ?? 0) + 1,
+                })
+              : item.message}
         </div>
       ))}
     </>

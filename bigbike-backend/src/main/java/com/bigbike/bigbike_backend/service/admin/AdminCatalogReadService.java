@@ -11,6 +11,8 @@ import com.bigbike.bigbike_backend.service.common.SortDirection;
 import com.bigbike.bigbike_backend.service.common.SortParser;
 import com.bigbike.bigbike_backend.service.common.SortSpec;
 import com.bigbike.bigbike_backend.util.AdminSearchText;
+import com.bigbike.bigbike_backend.service.pricing.VariantPricing;
+import java.math.BigDecimal;
 import java.text.CollationKey;
 import java.text.Collator;
 import java.util.Comparator;
@@ -218,6 +220,13 @@ public class AdminCatalogReadService {
                     .thenComparing(Product::updatedAt, Comparator.reverseOrder());
         }
 
+        if ("price".equals(sortSpec.field())) {
+            boolean descending = sortSpec.direction() == SortDirection.DESC;
+            Comparator<BigDecimal> order = descending ? Comparator.reverseOrder() : Comparator.naturalOrder();
+            return Comparator.comparing((Product product) -> product.price().variantPriceSummary() == null
+                    ? product.price().retailPrice() : VariantPricing.sortPrice(product, descending),
+                    Comparator.nullsLast(order)).thenComparing(Product::id);
+        }
         Comparator<Product> comparator = switch (sortSpec.field()) {
             case "name" -> {
                 // Cache once per distinct name in this sort, retaining exactly the same Vietnamese
@@ -226,7 +235,6 @@ public class AdminCatalogReadService {
                 Map<String, CollationKey> keys = new HashMap<>();
                 yield Comparator.comparing(product -> keys.computeIfAbsent(product.name(), collator::getCollationKey));
             }
-            case "price" -> Comparator.comparing(product -> product.price().retailPrice());
             case "createdAt" -> Comparator.comparing(Product::createdAt);
             case "updatedAt" -> Comparator.comparing(Product::updatedAt);
             default -> throw new IllegalStateException("Unsupported sort field.");

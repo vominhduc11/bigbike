@@ -31,6 +31,12 @@ export function formatCurrencyVnd(amount, locale = activeLocale()) {
   return `${new Intl.NumberFormat(locale).format(Math.round(Number(amount)))} ₫`
 }
 
+export function formatChoicePriceRange(min, max, locale = activeLocale()) {
+  if (min == null || max == null || min === max) return formatCurrencyVnd(min, locale)
+  const numbers = new Intl.NumberFormat(locale)
+  return `${numbers.format(min)} – ${numbers.format(max)} ₫`
+}
+
 /** Alias kept for backward compatibility — same output as formatCurrencyVnd. */
 export const formatVndShort = formatCurrencyVnd
 

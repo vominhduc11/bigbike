@@ -18,6 +18,8 @@ import com.bigbike.bigbike_backend.domain.catalog.SeoMeta;
 import com.bigbike.bigbike_backend.domain.catalog.VideoAsset;
 import com.bigbike.bigbike_backend.service.search.StorefrontSearchRules;
 import com.bigbike.bigbike_backend.util.AdminSearchText;
+import com.bigbike.bigbike_backend.service.catalog.CatalogReadSupport;
+import com.bigbike.bigbike_backend.service.pricing.VariantPricing;
 import java.math.BigDecimal;
 import java.text.Normalizer;
 import java.time.Instant;
@@ -459,8 +461,9 @@ public class InMemoryCatalogReadRepository implements CatalogReadRepository {
                 .filter(p -> q == null || q.isBlank() || StorefrontSearchRules.matchesProduct(p, q))
                 .filter(p -> matchesGender(p, genders))
                 .filter(p -> matchesSize(p, sizeFilter))
-                .filter(p -> matchesRetailPrice(p, minPrice, maxPrice))
+                .filter(p -> VariantPricing.matchesPrice(p, minPrice, maxPrice))
                 .filter(p -> homepageBlock == null || p.homepageBlock() == homepageBlock)
+                .sorted(CatalogReadSupport.productComparator(sortSpec))
                 .toList();
         int fromIndex = Math.min((Math.max(1, page) - 1) * size, filtered.size());
         int toIndex = Math.min(fromIndex + size, filtered.size());
@@ -479,22 +482,6 @@ public class InMemoryCatalogReadRepository implements CatalogReadRepository {
     private static String englishName(Product product) {
         return product.translations() == null || product.translations().en() == null
                 ? null : product.translations().en().name();
-    }
-
-    private static boolean matchesRetailPrice(Product product, Long minPrice, Long maxPrice) {
-        if (minPrice == null && maxPrice == null) return true;
-        BigDecimal price = effectiveSellingPrice(product);
-        if (price == null) return false;
-        return (minPrice == null || price.compareTo(BigDecimal.valueOf(minPrice)) >= 0)
-                && (maxPrice == null || price.compareTo(BigDecimal.valueOf(maxPrice)) <= 0);
-    }
-
-    private static BigDecimal effectiveSellingPrice(Product product) {
-        if (product == null || product.price() == null) return null;
-        BigDecimal retail = product.price().retailPrice();
-        BigDecimal sale = product.price().salePrice();
-        if (retail == null) return null;
-        return sale != null && sale.signum() > 0 && sale.compareTo(retail) < 0 ? sale : retail;
     }
 
     private static String normalizeDiscovery(String value) {

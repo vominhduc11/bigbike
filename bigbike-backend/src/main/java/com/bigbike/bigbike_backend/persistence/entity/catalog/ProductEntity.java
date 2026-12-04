@@ -380,6 +380,7 @@ public class ProductEntity {
     @Column(name = "videos", columnDefinition = "jsonb")
     private List<VideoAsset> videos;
 
+    @BatchSize(size = 50)
     @OneToMany(mappedBy = "product", cascade = CascadeType.ALL, orphanRemoval = true, fetch = FetchType.LAZY)
     private List<ProductVariantEntity> variants;
 

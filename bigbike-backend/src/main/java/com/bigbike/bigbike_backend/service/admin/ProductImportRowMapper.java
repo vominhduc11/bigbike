@@ -20,6 +20,13 @@ import com.bigbike.bigbike_backend.domain.catalog.ProductGenderSupport;
  */
 final class ProductImportRowMapper {
 
+    static void ignoreProductPrices(UpsertProductRequest request) {
+        request.setRetailPrice(null);
+        request.setRetailPricePresent(false);
+        request.setSalePrice(null);
+        request.setSalePricePresent(false);
+    }
+
     private ProductImportRowMapper() {
     }
 

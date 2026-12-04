@@ -283,8 +283,16 @@ export function getPublishReadiness(form, t) {
     },
     {
       id: 'price',
-      label: t('products.detail.checklist.price'),
-      ok: hasVariants || (Boolean(form.retailPrice?.trim()) && Number(form.retailPrice) > 0),
+      label: t(
+        hasVariants ? 'products.detail.checklist.choicePrices' : 'products.detail.checklist.price',
+      ),
+      ok: hasVariants
+        ? realVariants.every(
+            (choice) =>
+              Number(choice.retailPrice) > 0 &&
+              (!Number(choice.salePrice) || Number(choice.salePrice) < Number(choice.retailPrice)),
+          )
+        : Number(form.retailPrice) > 0,
       required: true,
     },
     // Ảnh đại diện màu: chỉ bắt buộc cho biến thể CÓ màu (sửa 2026-07-11); biến thể không màu
@@ -813,11 +821,13 @@ export function buildFormFromItem(item) {
     categoryIds,
     initialCategoryIds: [...categoryIds],
     retailPrice:
-      Number.isInteger(item.price?.retailPrice) && item.price.retailPrice >= 0
+      !item.variants?.length &&
+      Number.isInteger(item.price?.retailPrice) &&
+      item.price.retailPrice >= 0
         ? String(item.price.retailPrice)
         : '',
     salePrice:
-      Number.isInteger(item.price?.salePrice) && item.price.salePrice > 0
+      !item.variants?.length && Number.isInteger(item.price?.salePrice) && item.price.salePrice > 0
         ? String(item.price.salePrice)
         : '',
     available: item.available !== false,
@@ -1119,8 +1129,12 @@ export function toPayload(form, { includeCategoryIds = true } = {}) {
     brandId: form.brandId.trim() || undefined,
     // Send null when cleared so backend (presence-flag logic) can distinguish
     // "user erased this" from "field not part of this request".
-    retailPrice: toIntegerOrNull(form.retailPrice),
-    salePrice: toSalePriceOrNull(form.salePrice),
+    ...((form.variants ?? []).some((choice) => choice.name?.trim())
+      ? {}
+      : {
+          retailPrice: toIntegerOrNull(form.retailPrice),
+          salePrice: toSalePriceOrNull(form.salePrice),
+        }),
     currency: 'VND',
     available: Boolean(form.available),
     publishStatus: form.publishStatus,

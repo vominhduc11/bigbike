@@ -4,7 +4,7 @@ import userEvent from '@testing-library/user-event'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { VariantsEditor } from './VariantEditors'
-import { reconcileChoices, getChoiceErrors } from './variantMatrixUtils'
+import { reconcileChoices, getChoiceErrors, seedChoicePrices } from './variantMatrixUtils'
 
 const mocks = vi.hoisted(() => ({ confirm: vi.fn(), changed: vi.fn() }))
 vi.mock('react-i18next', () => ({
@@ -52,7 +52,6 @@ function Harness({ initial = [], disabled = false }) {
       disabled={disabled}
       contentLang="vi"
       productSku="E2E-HELMET"
-      commonRetailPrice="2000000"
       sizeScaleId={sizeScaleId}
       sizeScales={scales}
       onSizeScaleChange={setSizeScaleId}
@@ -80,6 +79,22 @@ describe('product choices workflow', () => {
       sku: 'ROOT-DEN-M',
     })
   })
+  it('seeds the first choices and only carries a unanimous pair into new rows', () => {
+    const initial = { retailPrice: '2000000', salePrice: '1500000' }
+    const rows = reconcileChoices([], dimensions, 'ROOT').rows
+    const seeded = seedChoicePrices([], rows, initial)
+    expect(seeded).toHaveLength(2)
+    expect(seeded).toEqual(rows.map((row) => ({ ...row, ...initial })))
+
+    const next = { _key: 'new-option' }
+    expect(seedChoicePrices(seeded, [...seeded, next], initial).at(-1)).toEqual({
+      ...next,
+      ...initial,
+    })
+
+    const differing = [seeded[0], { ...seeded[1], salePrice: '' }]
+    expect(seedChoicePrices(differing, [...differing, next], initial).at(-1)).toBe(next)
+  })
   it('starts with the selling decision and keeps a single product free of empty tables', async () => {
     mount()
     expect(screen.queryByRole('table')).not.toBeInTheDocument()
@@ -100,7 +115,7 @@ describe('product choices workflow', () => {
     expect(iphone).toHaveAttribute('aria-checked', 'true')
   })
 
-  it('selects colors and valid sizes before generating named options with inherited prices', async () => {
+  it('selects colors and valid sizes before generating named options with price fields', async () => {
     mount()
     await userEvent.click(screen.getByRole('button', { name: 'products.detail.choices.multiple' }))
     await userEvent.click(
@@ -122,7 +137,8 @@ describe('product choices workflow', () => {
       salePrice: '',
       isAvailable: true,
     })
-    expect(screen.getAllByPlaceholderText('2.000.000').length).toBeGreaterThan(0)
+    expect(screen.queryByPlaceholderText('2.000.000')).not.toBeInTheDocument()
+    expect(screen.getAllByLabelText('products.detail.variant.retailPrice')[0]).toHaveValue('')
     expect(screen.queryByText('products.detail.variant.duplicate')).not.toBeInTheDocument()
     expect(screen.queryByLabelText('products.detail.variant.selectAllRows')).not.toBeInTheDocument()
   })

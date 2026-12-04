@@ -287,22 +287,11 @@ describe('createProductSchema — PRODUCT_RULE_005 required-field matrix', () =>
     expect(paths).not.toContain('variants.0.imageUrl')
   })
 
-  it('PRODUCT_RULE_013 (2026-07-07): a variant with no retailPrice falls back to a valid product-level shared retailPrice — not required', () => {
+  it('PRODUCT_RULE_013: a choice requires retailPrice even when the product has an old parent price', () => {
     const schema = createProductSchema(t, true)
     const result = schema.safeParse(
       baseForm({
-        retailPrice: '100000', // valid shared price at product level
-        variants: [{ name: 'Đỏ - M', sku: 'VAR-1', retailPrice: '' }],
-      }),
-    )
-    expect(result.success).toBe(true)
-  })
-
-  it('PRODUCT_RULE_013: a variant with no retailPrice AND no valid shared product retailPrice is still flagged', () => {
-    const schema = createProductSchema(t, true)
-    const result = schema.safeParse(
-      baseForm({
-        retailPrice: '', // no shared price to fall back to
+        retailPrice: '100000',
         variants: [{ name: 'Đỏ - M', sku: 'VAR-1', retailPrice: '' }],
       }),
     )
@@ -310,19 +299,30 @@ describe('createProductSchema — PRODUCT_RULE_005 required-field matrix', () =>
     expect(pathsOf(result)).toContain('variants.0.retailPrice')
   })
 
-  it('PRODUCT_RULE_013: a variant salePrice without its own retailPrice is rejected (would be silently ignored)', () => {
+  it('PRODUCT_RULE_013: a choice with no retailPrice is flagged', () => {
     const schema = createProductSchema(t, true)
     const result = schema.safeParse(
       baseForm({
-        retailPrice: '100000', // valid shared price — variant retailPrice itself is optional
+        retailPrice: '',
+        variants: [{ name: 'Đỏ - M', sku: 'VAR-1', retailPrice: '' }],
+      }),
+    )
+    expect(result.success).toBe(false)
+    expect(pathsOf(result)).toContain('variants.0.retailPrice')
+  })
+
+  it('PRODUCT_RULE_013: a choice salePrice without its own retailPrice is rejected', () => {
+    const schema = createProductSchema(t, true)
+    const result = schema.safeParse(
+      baseForm({
+        retailPrice: '100000',
         variants: [{ name: 'Đỏ - M', sku: 'VAR-1', retailPrice: '', salePrice: '50000' }],
       }),
     )
     expect(result.success).toBe(false)
     const paths = pathsOf(result)
     expect(paths).toContain('variants.0.salePrice')
-    // Omitting its own retailPrice is fine on its own — only the stray salePrice is the problem.
-    expect(paths).not.toContain('variants.0.retailPrice')
+    expect(paths).toContain('variants.0.retailPrice')
   })
 
   it('has variants / publish: a COLOR variant requires its own imageUrl', () => {

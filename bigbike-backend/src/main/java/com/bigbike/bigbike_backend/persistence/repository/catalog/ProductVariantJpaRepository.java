@@ -55,6 +55,9 @@ public interface ProductVariantJpaRepository extends JpaRepository<ProductVarian
 
     boolean existsByProduct_Id(String productId);
 
+    @Query("select distinct v.product.id from ProductVariantEntity v where v.product.id in :ids")
+    List<String> findProductIdsWithChoices(@Param("ids") Collection<String> ids);
+
     /**
      * SKU uniqueness pre-check (PRODUCT_RULE_SKU_001). Returns the lower-cased SKUs from
      * {@code skusLower} that are already held by a variant of a DIFFERENT product, so the

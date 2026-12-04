@@ -4,6 +4,7 @@ import com.bigbike.bigbike_backend.api.admin.dto.inventory.AdminStockItemRespons
 import com.bigbike.bigbike_backend.domain.catalog.ProductStockState;
 import com.bigbike.bigbike_backend.persistence.entity.catalog.ProductEntity;
 import com.bigbike.bigbike_backend.persistence.entity.catalog.ProductVariantEntity;
+import com.bigbike.bigbike_backend.service.pricing.VariantPricing;
 import java.util.Locale;
 
 /**
@@ -67,7 +68,7 @@ final class AdminInventoryMapper {
                 v.getSku(),
                 v.getStockState() != null ? v.getStockState().name() : "UNKNOWN",
                 v.isAvailable(),
-                v.getRetailPrice()
+                VariantPricing.isPositive(v.getRetailPrice()) ? v.getRetailPrice() : null
         );
     }
 

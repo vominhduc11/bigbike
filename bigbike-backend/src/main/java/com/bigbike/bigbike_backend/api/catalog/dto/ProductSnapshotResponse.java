@@ -1,6 +1,8 @@
 package com.bigbike.bigbike_backend.api.catalog.dto;
 
 import com.bigbike.bigbike_backend.domain.catalog.ProductVariant;
+import com.bigbike.bigbike_backend.domain.catalog.ProductPrice.VariantPriceSummary;
+import com.fasterxml.jackson.annotation.JsonInclude;
 import java.math.BigDecimal;
 import java.util.List;
 
@@ -17,7 +19,8 @@ public record ProductSnapshotResponse(
             BigDecimal retailPrice,
             BigDecimal salePrice,
             int discountPercent,
-            String currency
+            String currency,
+            @JsonInclude(JsonInclude.Include.NON_NULL) VariantPriceSummary variantPriceSummary
     ) {}
 
     public record Stock(

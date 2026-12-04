@@ -19,7 +19,7 @@ export type SearchSuggestion = {
   slug: string;
   slugEn?: string | null;
   name: string;
-  price?: { retailPrice?: number; salePrice?: number } | null;
+  price?: Partial<ProductPrice> | null;
   image?: { url?: string } | null;
 };
 

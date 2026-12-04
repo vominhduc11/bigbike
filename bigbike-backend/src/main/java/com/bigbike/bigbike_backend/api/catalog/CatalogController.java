@@ -12,6 +12,7 @@ import com.bigbike.bigbike_backend.domain.catalog.Product;
 import com.bigbike.bigbike_backend.domain.catalog.ProductPrice;
 import com.bigbike.bigbike_backend.domain.catalog.ProductStockState;
 import com.bigbike.bigbike_backend.service.catalog.CatalogReadService;
+import com.bigbike.bigbike_backend.service.pricing.VariantPricing;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.util.Collections;
@@ -125,7 +126,7 @@ public class CatalogController {
     }
 
     private static ProductSnapshotResponse toSnapshot(Product product) {
-        ProductPrice price = product.price();
+        ProductPrice price = VariantPricing.productPrice(product);
         BigDecimal retail = price != null && price.retailPrice() != null
                 ? price.retailPrice() : BigDecimal.ZERO;
         BigDecimal sale = price != null ? price.salePrice() : null;
@@ -146,7 +147,8 @@ public class CatalogController {
                 retail,
                 sale,
                 discountPercent,
-                price != null && price.currency() != null ? price.currency() : "VND"
+                price != null && price.currency() != null ? price.currency() : "VND",
+                price == null ? null : price.variantPriceSummary()
         );
         ProductSnapshotResponse.Stock stock = new ProductSnapshotResponse.Stock(
                 state.name(),

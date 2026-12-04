@@ -331,6 +331,59 @@
         }
       }
     },
+    "/api/v1/products/{idOrSlug}/snapshot": {
+      "get": {
+        "tags": [
+          "Public Catalog"
+        ],
+        "summary": "Get fresh product price and availability",
+        "operationId": "getProductSnapshot",
+        "parameters": [
+          {
+            "name": "idOrSlug",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "lang",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "vi",
+                "en"
+              ]
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Product snapshot including the same variant price summary as product detail",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/ProductSnapshotResponse"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/ApiMeta"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          }
+        }
+      }
+    },
     "/api/v1/products/{productId}/reviews": {
       "get": {
         "tags": [
@@ -13551,11 +13604,61 @@
             "type": "number",
             "nullable": true
           },
+          "variantPriceSummary": {
+            "$ref": "#/components/schemas/VariantPriceSummary"
+          },
           "currency": {
             "type": "string",
             "enum": [
               "VND"
             ]
+          }
+        }
+      },
+      "VariantPriceSummary": {
+        "type": "object",
+        "description": "Eligible choice selling prices under PRODUCT_RULE_023. An object with null prices means the product has choices but none in the selected set has a valid price.",
+        "properties": {
+          "minPrice": { "type": "number", "nullable": true },
+          "maxPrice": { "type": "number", "nullable": true },
+          "discountPercent": { "type": "integer", "nullable": true },
+          "strikeThroughPrice": { "type": "number", "nullable": true }
+        }
+      },
+      "ProductSnapshotResponse": {
+        "type": "object",
+        "properties": {
+          "pricing": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ProductPrice"
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "discountPercent": {
+                    "type": "integer"
+                  }
+                }
+              }
+            ]
+          },
+          "stock": {
+            "type": "object",
+            "properties": {
+              "stockState": {
+                "type": "string"
+              },
+              "label": {
+                "type": "string"
+              }
+            }
+          },
+          "variants": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ProductVariantResponse"
+            }
           }
         }
       },

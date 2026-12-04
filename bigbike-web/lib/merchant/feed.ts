@@ -174,8 +174,9 @@ export function buildMerchantFeed(products: Product[]): MerchantFeed {
       if (ids.has(key)) throw new Error("GMC_SKU_DUPLICATE");
       ids.add(key);
 
-      const pricing = derivePricing(variant?.price ?? product.price);
-      const currency = (variant?.price ?? product.price)?.currency;
+      const price = variant ? variant.price : product.price;
+      const pricing = derivePricing(price);
+      const currency = price?.currency;
       if (
         currency !== "VND" ||
         !Number.isSafeInteger(pricing.retail) ||

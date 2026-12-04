@@ -733,6 +733,7 @@
       "permissionDesc": "Bạn chỉ có thể xem vì tài khoản chưa được cấp quyền cập nhật sản phẩm.",
       "sectionBasic": "Thông tin cơ bản",
       "sectionPricing": "Giá & trạng thái",
+      "sectionStatus": "Trạng thái",
       "sectionMedia": "Ảnh/video và thông tin tìm kiếm",
       "slug": "Đường dẫn",
       "name": "Tên",
@@ -828,6 +829,7 @@
       "errSeoOgImageUrl": "Ảnh chia sẻ không hợp lệ. Hãy chọn ảnh từ thư viện hoặc nhập địa chỉ ảnh đầy đủ.",
       "errSeoOgImageAltTooLong": "Mô tả ảnh chia sẻ không được vượt quá 255 ký tự.",
       "checklist": {
+        "choicePrices": "Giá của từng lựa chọn",
         "title": "Kiểm tra trước khi đăng bán",
         "name": "Tên sản phẩm",
         "brand": "Đã gán thương hiệu",
@@ -1218,12 +1220,10 @@
         "sku": "Mã sản phẩm *",
         "retailPrice": "Giá niêm yết (VND) *",
         "salePrice": "Giá khuyến mãi (VND)",
-        "priceHint": "Để trống thì lựa chọn này dùng giá chung của sản phẩm. Điền giá riêng thì lựa chọn này dùng đúng giá riêng đó, kể cả khi không giảm giá.",
-        "errRetailPriceRequired": "Giá niêm yết của lựa chọn là bắt buộc (sản phẩm chưa có giá chung để dùng thay).",
+        "errRetailPriceRequired": "Nhập giá niêm yết lớn hơn 0 cho lựa chọn này.",
         "errRetailPriceInt": "Giá niêm yết của lựa chọn phải là số nguyên.",
         "errSalePriceInt": "Giá khuyến mãi phải là số nguyên.",
         "errSalePriceHigh": "Giá khuyến mãi phải thấp hơn giá niêm yết.",
-        "errSalePriceNeedsOwnRetail": "Cần nhập giá niêm yết riêng trước khi nhập giá khuyến mãi riêng — nếu không giá khuyến mãi sẽ bị bỏ qua.",
         "errImageRequired": "Ảnh đại diện màu là bắt buộc khi xuất bản.",
         "isAvailable": "Kích hoạt bán",
         "optionsLabel": "Thuộc tính lựa chọn",
@@ -1325,7 +1325,7 @@
       "productStockHint": "Bật để bán, tắt để hiển thị \"Hết hàng\" trên web.",
       "discontinued": "Ngừng bán",
       "discontinuedHint": "Giữ trang cũ nhưng không còn nút mua.",
-      "variantsEmptyWarning": "Bạn đã xoá hết lựa chọn. Hãy nhập giá bán chung và đặt trạng thái Còn hàng/Hết hàng trước khi Lưu sản phẩm.",
+      "variantsEmptyWarning": "Bạn đã xóa hết lựa chọn. Hãy nhập giá niêm yết và đặt trạng thái Còn hàng hoặc Hết hàng trước khi lưu.",
       "mainImageTitle": "Ảnh đại diện",
       "gallerySectionTitle": "Bộ ảnh sản phẩm",
       "gallerySectionDescription": "Ảnh dùng chung cho mọi màu: chứng chỉ, lớp lót, bảng kích cỡ, đóng gói... Hiển thị khi chưa chọn lựa chọn riêng hoặc khi màu chưa có bộ ảnh riêng.",
@@ -1461,6 +1461,9 @@
         "addInViFirst": "Tạo khối này ở tab Tiếng Việt trước, rồi quay lại đây để dịch."
       },
       "choices": {
+        "applyClearConfirm": "Đổi giá của {{count}} lựa chọn và xóa giá khuyến mãi của tất cả lựa chọn?",
+        "applyConfirm": "Đổi giá của {{count}} lựa chọn?",
+        "applyTitle": "Điền giá cho tất cả lựa chọn",
         "modeQuestion": "Sản phẩm này bán một kiểu hay có nhiều màu / cỡ?",
         "single": "Một kiểu duy nhất",
         "multiple": "Nhiều màu / nhiều cỡ",
@@ -3577,6 +3580,8 @@
     "truncated": "Đã xuất tệp nhưng dữ liệu bị giới hạn ở {{max}} dòng."
   },
   "import": {
+    "choicePriceMissing": "Một lựa chọn hiện có chưa có giá niêm yết hợp lệ (dòng {{row}}).",
+    "choiceProductPriceIgnored": "Giá cấp sản phẩm đã được bỏ qua vì sản phẩm có lựa chọn.",
     "dialogTitle": "Nhập sản phẩm từ tệp",
     "validating": "Đang kiểm tra tệp...",
     "committing": "Đang lưu...",

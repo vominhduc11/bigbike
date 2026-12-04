@@ -27,6 +27,7 @@ import com.bigbike.bigbike_backend.persistence.repository.catalog.ProductVariant
 import com.bigbike.bigbike_backend.service.security.HomeVideoUrlPolicy;
 import com.bigbike.bigbike_backend.service.catalog.SizeScaleCatalog;
 import com.bigbike.bigbike_backend.service.catalog.SizeScaleCatalogService;
+import com.bigbike.bigbike_backend.service.pricing.VariantPricing;
 import java.math.BigDecimal;
 import java.util.ArrayList;
 import java.util.Collections;
@@ -150,8 +151,7 @@ public class CatalogRequestValidator {
             }
         }
 
-        AdminMutationValidators.validateNonNegativeDecimal(request.getRetailPrice(), "retailPrice", "retailPrice", errors);
-        AdminMutationValidators.validateNonNegativeDecimal(request.getSalePrice(), "salePrice", "salePrice", errors);
+
         AdminMutationValidators.validateCurrency(request.getCurrency(), "currency", errors);
         AdminMutationValidators.validateImageAsset(
                 request.getImage(),
@@ -290,13 +290,20 @@ public class CatalogRequestValidator {
             }
         }
 
-        BigDecimal mergedRetail = request.isRetailPricePresent()
-                ? request.getRetailPrice()
-                : (current == null ? null : current.getRetailPrice());
-        BigDecimal mergedSale = request.isSalePricePresent()
-                ? request.getSalePrice()
-                : (current == null ? null : current.getSalePrice());
-        AdminMutationValidators.validateSalePriceRule(mergedRetail, mergedSale, "salePrice", errors);
+        boolean currentHasChoices = current != null && current.getVariants() != null && !current.getVariants().isEmpty();
+        boolean hasChoices = request.getVariants() == null ? currentHasChoices : !request.getVariants().isEmpty();
+        if (!hasChoices) {
+            AdminMutationValidators.validateNonNegativeDecimal(request.getRetailPrice(), "retailPrice", "retailPrice", errors);
+            AdminMutationValidators.validateNonNegativeDecimal(request.getSalePrice(), "salePrice", "salePrice", errors);
+            BigDecimal mergedRetail = request.isRetailPricePresent() ? request.getRetailPrice()
+                    : (current == null || currentHasChoices ? null : current.getRetailPrice());
+            BigDecimal mergedSale = request.isSalePricePresent() ? request.getSalePrice()
+                    : (current == null || currentHasChoices ? null : current.getSalePrice());
+            if (!preview && currentHasChoices && !VariantPricing.isPositive(mergedRetail)) {
+                errors.add(new ApiErrorDetail("retailPrice", "REQUIRED", "Enter a retail price when removing all choices."));
+            }
+            AdminMutationValidators.validateSalePriceRule(mergedRetail, mergedSale, "salePrice", errors);
+        }
 
         Map<String, ProductVariantEntity> currentVariantsById = new HashMap<>();
         if (current != null && current.getVariants() != null) {
@@ -310,8 +317,6 @@ public class CatalogRequestValidator {
         if (request.getVariants() != null) {
             for (int i = 0; i < request.getVariants().size(); i++) {
                 VariantRequest v = request.getVariants().get(i);
-                AdminMutationValidators.validateNonNegativeDecimal(v.getRetailPrice(), "variants[" + i + "].retailPrice", "retailPrice", errors);
-                AdminMutationValidators.validateNonNegativeDecimal(v.getSalePrice(), "variants[" + i + "].salePrice", "salePrice", errors);
                 ProductVariantEntity currentVariant = currentVariantsById.get(AdminMutationValidators.trimToNull(v.getId()));
                 BigDecimal mergedVariantRetail = v.isRetailPricePresent()
                         ? v.getRetailPrice()
@@ -319,28 +324,8 @@ public class CatalogRequestValidator {
                 BigDecimal mergedVariantSale = v.isSalePricePresent()
                         ? v.getSalePrice()
                         : (currentVariant == null ? null : currentVariant.getSalePrice());
-                // Owner decision 2026-07-07 (PRODUCT_RULE_013): a variant without its own retailPrice
-                // falls back to the product's shared retailPrice/salePrice (VariantPricing) — only an
-                // error when the product ALSO has no valid shared retailPrice to fall back to.
-                boolean hasSharedRetail = mergedRetail != null && mergedRetail.compareTo(BigDecimal.ZERO) > 0;
-                if (mergedVariantRetail == null && !hasSharedRetail) {
-                    errors.add(new ApiErrorDetail(
-                            "variants[" + i + "].retailPrice", "REQUIRED", "retailPrice is required for a variant."));
-                }
-                // A variant with no retailPrice of its own is not "self-priced" (VariantPricing.
-                // hasOwnPrice), so a salePrice submitted alone would be silently ignored — reject
-                // instead of accepting data that never takes effect.
-                if (mergedVariantRetail == null && mergedVariantSale != null) {
-                    errors.add(new ApiErrorDetail(
-                            "variants[" + i + "].salePrice", "INVALID_VALUE",
-                            "salePrice cannot be set on a variant that has no retailPrice of its own."));
-                }
-                AdminMutationValidators.validateSalePriceRule(
-                        mergedVariantRetail,
-                        mergedVariantSale,
-                        "variants[" + i + "].salePrice",
-                        errors
-                );
+                AdminMutationValidators.validateChoicePrice(
+                        mergedVariantRetail, mergedVariantSale, "variants[" + i + "].", preview, errors);
                 if (ProductFieldApplier.hasGalleryRequests(v.getGallery()) && ProductFieldApplier.variantColorKey(v) == null) {
                     errors.add(new ApiErrorDetail(
                             "variants[" + i + "].gallery",

@@ -57,6 +57,7 @@ describe("buildProductJsonLd", () => {
           stockState: "IN_STOCK",
           isAvailable: true,
           image: { url: "https://cdn/variant-red.jpg" },
+          price: { retailPrice: 900_000, salePrice: 800_000, currency: "VND" },
         },
       ],
       rating: 4.5,
@@ -82,8 +83,7 @@ describe("buildProductJsonLd", () => {
       "https://cdn/variant-red.jpg",
     ]);
 
-    // Mỗi mẫu dùng giá thực tế khách thấy (mẫu không ghi đè giá thì dùng giá chung),
-    // mã hàng và tồn kho riêng — không còn một Offer chung sai lệch.
+    // Mỗi lựa chọn dùng giá, mã hàng và tồn kho riêng như trên trang sản phẩm.
     expect(arr(ld.hasVariant)).toHaveLength(1);
     expect(arr(ld.hasVariant)[0]).toMatchObject({
       "@type": "Product",

@@ -44,7 +44,6 @@ import {
 } from '@/components/ui/select'
 import { Input } from '@/components/ui/input'
 import { MoneyInput } from '../../components/MoneyInput'
-import { formatMoneyInput } from '../../lib/moneyInput'
 import { Textarea } from '@/components/ui/textarea'
 import { Switch } from '@/components/ui/switch'
 import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/ui/tabs'
@@ -1660,8 +1659,6 @@ function VariantRow({
   fieldErrors = {},
   sortable,
   contentLang,
-  commonRetailPrice = '',
-  commonSalePrice = '',
   sizeScale = null,
   onFocusSizeScale,
   onManageSizeScale,
@@ -1779,7 +1776,6 @@ function VariantRow({
         <TableCell className="min-w-36" onClick={stopRowToggle}>
           <MoneyInput
             value={variant.retailPrice}
-            placeholder={formatMoneyInput(commonRetailPrice)}
             onValueChange={(value) => updateField('retailPrice', value)}
             disabled={disabled}
             aria-label={t('products.detail.variant.retailPrice')}
@@ -1794,7 +1790,6 @@ function VariantRow({
         <TableCell className="min-w-36" onClick={stopRowToggle}>
           <MoneyInput
             value={variant.salePrice}
-            placeholder={!variant.retailPrice ? formatMoneyInput(commonSalePrice) : undefined}
             onValueChange={(value) => updateField('salePrice', value)}
             zeroAsEmpty
             disabled={disabled}
@@ -1873,8 +1868,6 @@ function VariantMobileCard({
   disabled,
   fieldErrors = {},
   contentLang,
-  commonRetailPrice = '',
-  commonSalePrice = '',
   sizeScale = null,
   onFocusSizeScale,
   onManageSizeScale,
@@ -1974,7 +1967,6 @@ function VariantMobileCard({
             value: (
               <MoneyInput
                 value={variant.retailPrice}
-                placeholder={formatMoneyInput(commonRetailPrice)}
                 onValueChange={(value) => updateField('retailPrice', value)}
                 disabled={disabled}
                 aria-label={t('products.detail.variant.retailPrice')}
@@ -1987,7 +1979,6 @@ function VariantMobileCard({
             value: (
               <MoneyInput
                 value={variant.salePrice}
-                placeholder={!variant.retailPrice ? formatMoneyInput(commonSalePrice) : undefined}
                 onValueChange={(value) => updateField('salePrice', value)}
                 zeroAsEmpty
                 disabled={disabled}
@@ -2052,8 +2043,6 @@ export function VariantsEditor({
   disabled,
   validationErrors = {},
   productSku = '',
-  commonRetailPrice = '',
-  commonSalePrice = '',
   contentLang,
   sizeScaleId = '',
   sizeScales = [],
@@ -2339,8 +2328,6 @@ export function VariantsEditor({
                   )
                   return (
                     <VariantRow
-                      commonRetailPrice={commonRetailPrice}
-                      commonSalePrice={commonSalePrice}
                       key={v._key}
                       sizeScale={selectedSizeScale}
                       onFocusSizeScale={focusSizeScaleField}
@@ -2384,8 +2371,6 @@ export function VariantsEditor({
                   )
                   return (
                     <VariantRow
-                      commonRetailPrice={commonRetailPrice}
-                      commonSalePrice={commonSalePrice}
                       sizeScale={selectedSizeScale}
                       onFocusSizeScale={focusSizeScaleField}
                       onManageSizeScale={openSizeScaleManager}
@@ -2416,8 +2401,6 @@ export function VariantsEditor({
               )
               return (
                 <VariantMobileCard
-                  commonRetailPrice={commonRetailPrice}
-                  commonSalePrice={commonSalePrice}
                   key={v._key}
                   sizeScale={selectedSizeScale}
                   onFocusSizeScale={focusSizeScaleField}

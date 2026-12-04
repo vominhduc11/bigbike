@@ -343,9 +343,7 @@ class CatalogRequestValidatorTest {
     }
 
     @Test
-    void validateProductRequest_variantMissingRetailPrice_productHasSharedRetailPrice_notFlagged() {
-        // PRODUCT_RULE_013 (2026-07-07) — a variant without its own retailPrice falls back to the
-        // product's shared retailPrice, so it must not be flagged REQUIRED when the product has one.
+    void validateProductRequest_variantMissingRetailPrice_productHasLegacyParentPrice_isFlagged() {
         UpsertProductRequest request = createBaseRequest(); // retailPrice = TEN
 
         VariantRequest vReq = new VariantRequest();
@@ -356,13 +354,13 @@ class CatalogRequestValidatorTest {
         validator.validateProductRequest(request, null, true, false, errors);
 
         assertThat(errors.stream().map(ApiErrorDetail::field))
-                .doesNotContain("variants[0].retailPrice");
+                .contains("variants[0].retailPrice");
     }
 
     @Test
-    void validateProductRequest_variantMissingRetailPrice_productHasNoSharedRetailPrice_stillFlagged() {
+    void validateProductRequest_variantMissingRetailPrice_withoutParentPrice_isFlagged() {
         UpsertProductRequest request = createBaseRequest();
-        request.setRetailPrice(null); // no shared price to fall back to
+        request.setRetailPrice(null);
 
         VariantRequest vReq = new VariantRequest();
         vReq.setSku("VAR-1");
@@ -377,9 +375,7 @@ class CatalogRequestValidatorTest {
 
     @Test
     void validateProductRequest_variantSalePriceWithoutOwnRetailPrice_isRejected() {
-        // A variant with no retailPrice of its own is not "self-priced" (VariantPricing.hasOwnPrice)
-        // — a salePrice submitted alone would be silently ignored, so it must be rejected instead.
-        UpsertProductRequest request = createBaseRequest(); // has a shared retailPrice
+        UpsertProductRequest request = createBaseRequest();
 
         VariantRequest vReq = new VariantRequest();
         vReq.setSku("VAR-1");

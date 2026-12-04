@@ -31,23 +31,25 @@ type TrustItem = { key: "price" | "stock"; labelKey: string; value: ReactNode };
 export function buildTrustItems({
   product,
   previewMode,
+  choiceId,
 }: {
   product: Product;
   previewMode: boolean;
+  choiceId?: string | null;
 }): TrustItem[] {
   const items: TrustItem[] = [];
-  if (product.price?.retailPrice != null) {
+  if (product.price?.retailPrice != null || product.price?.variantPriceSummary) {
     items.push({
       key: "price",
       labelKey: "trustPrice",
-      value: <TrustLivePrice product={product} previewMode={previewMode} />,
+      value: <TrustLivePrice product={product} previewMode={previewMode} choiceId={choiceId} />,
     });
   }
   if (product.stockState) {
     items.push({
       key: "stock",
       labelKey: "trustStock",
-      value: <TrustLiveStock product={product} previewMode={previewMode} />,
+      value: <TrustLiveStock product={product} previewMode={previewMode} choiceId={choiceId} />,
     });
   }
   return items;

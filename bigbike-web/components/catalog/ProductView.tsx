@@ -2,7 +2,7 @@
 
 import { getStoreHours } from "@/lib/content/store-hours";
 
-import { Fragment, useEffect, type ReactNode } from "react";
+import { Fragment, useEffect, useState, type ReactNode } from "react";
 import Link from "@/i18n/StorefrontLink";
 import { useLocale, useTranslations } from "next-intl";
 import { useQuery } from "@tanstack/react-query";
@@ -250,6 +250,8 @@ export function ProductView({
     slug: product.slug,
     name: product.name,
     price: product.price?.retailPrice ?? null,
+    ...(product.price?.variantPriceSummary && { pricing: product.price }),
+    discontinued: product.discontinued,
     imageUrl: product.image?.url ?? gallery[0]?.image?.url ?? null,
     categoryName: category?.name ?? null,
     rating: product.rating ?? null,
@@ -271,7 +273,10 @@ export function ProductView({
   // product.commitments với khối dưới nút mua) + footer liên hệ (xem product-view/ProductTrustCard).
   // Tự ẩn khi rỗng cả ba. Tiêu đề dùng CHUNG <PdpSectionHeading> như mọi section khác (huy hiệu
   // "Chính hãng" ở slot `end` cùng hàng) — tự vẽ bên TRONG ProductTrustCard, không lặp lại ở đây.
-  const trustItems = product.discontinued ? [] : buildTrustItems({ product, previewMode });
+  const [choiceId, setChoiceId] = useState<string | null>(initialVariantId ?? null);
+  const trustItems = product.discontinued
+    ? []
+    : buildTrustItems({ product, previewMode, choiceId });
   const hasTrustContact = Boolean(hotline || contactAddress);
   const hasTrustCommitments = safeArray(product.commitments).some((c) => c.title);
   const trustCard =
@@ -514,6 +519,7 @@ export function ProductView({
       key={`${product.id}:${initialVariantId ?? "default"}`}
       product={product}
       initialVariantId={initialVariantId}
+      onChoiceChange={setChoiceId}
       fallback={fallback}
       gallery={gallery}
       rating={rating}

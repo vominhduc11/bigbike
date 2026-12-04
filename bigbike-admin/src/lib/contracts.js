@@ -257,6 +257,14 @@ function normalizePrice(input) {
     retailPrice: toInteger(source.retailPrice, 0),
     salePrice: toInteger(source.salePrice, 0) || undefined,
     currency: toTrimmedString(source.currency) || 'VND',
+    ...(source.variantPriceSummary && {
+      variantPriceSummary: {
+        minPrice: toInteger(source.variantPriceSummary.minPrice, 0) || null,
+        maxPrice: toInteger(source.variantPriceSummary.maxPrice, 0) || null,
+        discountPercent: source.variantPriceSummary.discountPercent ?? null,
+        strikeThroughPrice: toInteger(source.variantPriceSummary.strikeThroughPrice, 0) || null,
+      },
+    }),
   }
 }
 

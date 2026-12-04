@@ -398,38 +398,37 @@ export function createProductSchema(t, isCreate = false) {
         )
       }
 
-      const retail = toInt(data.retailPrice)
-      const sale = toInt(data.salePrice)
-
-      // Giá niêm yết cấp sản phẩm chỉ bắt buộc khi KHÔNG có biến thể (bắt buộc cả nháp lẫn
-      // xuất bản) — khi có biến thể, giá chuyển xuống từng biến thể (PRODUCT_RULE_013).
-      if (!hasVariants && retail === undefined) {
-        ctx.addIssue({
-          code: z.ZodIssueCode.custom,
-          message: t('products.detail.errRetailPriceRequired'),
-          path: ['retailPrice'],
-        })
-      }
-      if (Number.isNaN(retail)) {
-        ctx.addIssue({
-          code: z.ZodIssueCode.custom,
-          message: t('products.detail.errRetailPriceInt'),
-          path: ['retailPrice'],
-        })
-      }
-      if (Number.isNaN(sale)) {
-        ctx.addIssue({
-          code: z.ZodIssueCode.custom,
-          message: t('products.detail.errSalePriceInt'),
-          path: ['salePrice'],
-        })
-      }
-      if (Number.isInteger(sale) && Number.isInteger(retail) && sale >= retail) {
-        ctx.addIssue({
-          code: z.ZodIssueCode.custom,
-          message: t('products.detail.errSalePriceHigh'),
-          path: ['salePrice'],
-        })
+      if (!hasVariants) {
+        const retail = toInt(data.retailPrice)
+        const sale = toInt(data.salePrice)
+        if (retail === undefined || retail <= 0) {
+          ctx.addIssue({
+            code: z.ZodIssueCode.custom,
+            message: t('products.detail.errRetailPriceRequired'),
+            path: ['retailPrice'],
+          })
+        }
+        if (Number.isNaN(retail)) {
+          ctx.addIssue({
+            code: z.ZodIssueCode.custom,
+            message: t('products.detail.errRetailPriceInt'),
+            path: ['retailPrice'],
+          })
+        }
+        if (Number.isNaN(sale)) {
+          ctx.addIssue({
+            code: z.ZodIssueCode.custom,
+            message: t('products.detail.errSalePriceInt'),
+            path: ['salePrice'],
+          })
+        }
+        if (Number.isInteger(sale) && Number.isInteger(retail) && sale >= retail) {
+          ctx.addIssue({
+            code: z.ZodIssueCode.custom,
+            message: t('products.detail.errSalePriceHigh'),
+            path: ['salePrice'],
+          })
+        }
       }
       if (data.imageUrl?.trim() && !MEDIA_URL_REGEX.test(data.imageUrl.trim())) {
         ctx.addIssue({
@@ -465,32 +464,16 @@ export function createProductSchema(t, isCreate = false) {
           }
         }
 
-        // PRODUCT_RULE_013 (nới lỏng 2026-07-07) — một biến thể không tự có retailPrice sẽ dùng
-        // "giá chung" cấp sản phẩm (retailPrice/salePrice) làm mặc định — nên chỉ bắt buộc
-        // retailPrice riêng khi sản phẩm KHÔNG có giá chung hợp lệ. Mirrors backend
-        // CatalogRequestValidator/AdminMutationValidators.
+        // PRODUCT_RULE_013: every choice has its own list price.
         if (name) {
           const variantRetail = toInt(v?.retailPrice)
           const variantSale = toInt(v?.salePrice)
-          const hasSharedRetail = Number.isInteger(retail) && retail > 0
-          if (variantRetail === undefined) {
-            if (!hasSharedRetail) {
-              ctx.addIssue({
-                code: z.ZodIssueCode.custom,
-                message: t('products.detail.variant.errRetailPriceRequired'),
-                path: ['variants', i, 'retailPrice'],
-              })
-            }
-            // Biến thể không có retailPrice riêng thì không được coi là "tự có giá" — salePrice
-            // riêng của biến thể đó sẽ bị bỏ qua âm thầm (VariantPricing.hasOwnPrice), nên chặn
-            // ngay từ form thay vì để admin tưởng đã áp dụng.
-            if (variantSale !== undefined) {
-              ctx.addIssue({
-                code: z.ZodIssueCode.custom,
-                message: t('products.detail.variant.errSalePriceNeedsOwnRetail'),
-                path: ['variants', i, 'salePrice'],
-              })
-            }
+          if (variantRetail === undefined || variantRetail <= 0) {
+            ctx.addIssue({
+              code: z.ZodIssueCode.custom,
+              message: t('products.detail.variant.errRetailPriceRequired'),
+              path: ['variants', i, 'retailPrice'],
+            })
           } else if (Number.isNaN(variantRetail)) {
             ctx.addIssue({
               code: z.ZodIssueCode.custom,
@@ -507,8 +490,9 @@ export function createProductSchema(t, isCreate = false) {
           }
           if (
             Number.isInteger(variantSale) &&
-            Number.isInteger(variantRetail) &&
-            variantSale >= variantRetail
+            (variantSale < 0 ||
+              (variantSale > 0 &&
+                (!Number.isInteger(variantRetail) || variantSale >= variantRetail)))
           ) {
             ctx.addIssue({
               code: z.ZodIssueCode.custom,

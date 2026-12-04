@@ -1,5 +1,6 @@
 "use client";
 
+import type { ProductPrice } from "@/lib/contracts/public";
 import { safeStorage } from "@/lib/utils/storage";
 
 const KEY = "bb_recently_viewed";
@@ -10,6 +11,8 @@ export type RecentProduct = {
   slug: string;
   name: string;
   price?: number | null;
+  pricing?: ProductPrice;
+  discontinued?: boolean;
   imageUrl?: string | null;
   categoryName?: string | null;
   /** Approved-review average — chỉ dùng khi ratingCount ≥ 1 (REVIEW_RULE_003). */

@@ -42,6 +42,7 @@ export function merchantVariants(): Product {
         name: "Đỏ / L",
         isAvailable: false,
         stockState: "OUT_OF_STOCK",
+        price: { retailPrice: 900000, salePrice: 800000, currency: "VND" },
         options: [
           { name: "Màu sắc", value: "Đỏ" },
           { name: "Size", value: "L" },

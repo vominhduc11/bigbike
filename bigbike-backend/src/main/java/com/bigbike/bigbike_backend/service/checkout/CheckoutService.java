@@ -445,6 +445,9 @@ public class CheckoutService {
                             "Sản phẩm '" + cartItem.getProductName() + "' hết hàng.");
                 }
             } else {
+                if (product.getVariants() != null && !product.getVariants().isEmpty()) {
+                    throw new ConflictException("Select a choice before purchasing this product.");
+                }
                 if (product.getStockState() == ProductStockState.OUT_OF_STOCK) {
                     throw new ConflictException(
                             "Sản phẩm '" + cartItem.getProductName() + "' hết hàng.");
@@ -452,6 +455,9 @@ public class CheckoutService {
             }
 
             BigDecimal currentPrice = resolveUnitPrice(product, variant);
+            if (currentPrice == null) {
+                throw new ConflictException("This product choice is not available at a valid price.");
+            }
             BigDecimal cartPrice = cartItem.getUnitPrice();
             if (cartPrice != null && cartPrice.compareTo(currentPrice) != 0) {
                 priceChanges.add(new OrderSummaryResponse.PriceChange(

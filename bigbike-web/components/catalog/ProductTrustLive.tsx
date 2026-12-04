@@ -2,9 +2,8 @@
 
 import { useQuery } from "@tanstack/react-query";
 import { useLocale } from "next-intl";
-import type { Product, ProductPrice, ProductStockState } from "@/lib/contracts/public";
-import { derivePricing } from "@/lib/pricing";
-import { formatVnd } from "@/lib/utils/format";
+import type { Product, ProductSnapshot, ProductStockState } from "@/lib/contracts/public";
+import { deriveDisplayPricing, formatDisplayPrice } from "@/lib/pricing";
 import { queryKeys } from "@/lib/query/keys";
 import { Tr } from "@/components/i18n/Tr";
 
@@ -14,25 +13,14 @@ import { Tr } from "@/components/i18n/Tr";
 // mua đã "Hết hàng"/giá khuyến mãi. Ở đây dùng CHUNG nguồn thời gian thực: cùng
 // queryKeys.productSnapshot(slug, locale) nên react-query chia sẻ cache, KHÔNG fetch thừa.
 
-type Snapshot = {
-  pricing: {
-    retailPrice: number;
-    salePrice: number | null;
-    discountPercent: number;
-    currency: string;
-  };
-  stock: { stockState: string; label: string };
-  variants: unknown[];
-};
-
-function useSnapshot(product: Product, previewMode: boolean): Snapshot | undefined {
+function useSnapshot(product: Product, previewMode: boolean): ProductSnapshot | undefined {
   const locale = useLocale();
-  const { data } = useQuery<Snapshot>({
+  const { data } = useQuery<ProductSnapshot>({
     queryKey: queryKeys.productSnapshot(product.slug, locale),
     queryFn: async () => {
       const res = await fetch(`/api/products/${product.slug}/snapshot/?lang=${locale}`);
       if (!res.ok) throw new Error("snapshot");
-      return res.json() as Promise<Snapshot>;
+      return res.json() as Promise<ProductSnapshot>;
     },
     staleTime: 30 * 1000,
     refetchOnWindowFocus: true,
@@ -47,21 +35,19 @@ function useSnapshot(product: Product, previewMode: boolean): Snapshot | undefin
 export function TrustLivePrice({
   product,
   previewMode = false,
+  choiceId,
 }: {
   product: Product;
   previewMode?: boolean;
+  choiceId?: string | null;
 }) {
   const locale = useLocale();
   const snap = useSnapshot(product, previewMode);
-  const price: ProductPrice = snap
-    ? {
-        retailPrice: snap.pricing.retailPrice,
-        salePrice: snap.pricing.salePrice,
-        currency: "VND",
-      }
-    : product.price;
-  const { current } = derivePricing(price);
-  return <>{formatVnd(current, locale)}</>;
+  const chosen = (snap?.variants ?? product.variants)?.find((choice) => choice.id === choiceId);
+  const pricing = chosen
+    ? deriveDisplayPricing(chosen.price, "choice")
+    : deriveDisplayPricing(snap?.pricing ?? product.price);
+  return <>{formatDisplayPrice(pricing, locale)}</>;
 }
 
 /**
@@ -71,13 +57,19 @@ export function TrustLivePrice({
 export function TrustLiveStock({
   product,
   previewMode = false,
+  choiceId,
 }: {
   product: Product;
   previewMode?: boolean;
+  choiceId?: string | null;
 }) {
   const snap = useSnapshot(product, previewMode);
 
-  const state = (snap?.stock.stockState as ProductStockState | undefined) ?? product.stockState;
+  const chosen = (snap?.variants ?? product.variants)?.find((choice) => choice.id === choiceId);
+  const state =
+    chosen?.stockState ??
+    (snap?.stock.stockState as ProductStockState | undefined) ??
+    product.stockState;
 
   const isOut = state === "OUT_OF_STOCK";
   const key: ProductStockState = isOut ? "OUT_OF_STOCK" : "IN_STOCK";

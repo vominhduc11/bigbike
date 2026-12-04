@@ -110,6 +110,9 @@ public class CartService {
                 throw new ConflictException("Product variant is out of stock.");
             }
         } else {
+            if (hasChoices(product)) {
+                throw new ConflictException("Select a choice before purchasing this product.");
+            }
             if (product.getStockState() == ProductStockState.OUT_OF_STOCK) {
                 throw new ConflictException("Product is out of stock.");
             }
@@ -151,10 +154,10 @@ public class CartService {
             applyImageSnapshot(item, product, variant);
             item.setQuantity(req.quantity());
             item.setUnitPrice(unitPrice);
-            item.setRegularPrice(VariantPricing.regularPrice(product, variant));
-            item.setSalePrice(VariantPricing.salePrice(product, variant));
             item.setCreatedAt(Instant.now());
         }
+        item.setRegularPrice(VariantPricing.regularPrice(product, variant));
+        item.setSalePrice(VariantPricing.salePrice(product, variant));
         item.setUpdatedAt(Instant.now());
         calculator.recalculateItem(item);
         cartItemRepo.save(item);
@@ -176,6 +179,11 @@ public class CartService {
                 ProductVariantEntity variant = item.getProductVariantPk() != null
                         ? variantRepo.findById(item.getProductVariantPk()).orElse(null)
                         : null;
+                if (quantity > item.getQuantity()
+                        && (variant == null ? hasChoices(product) || item.getProductVariantPk() != null
+                                : !VariantPricing.isPositive(variant.getRetailPrice()))) {
+                    throw new ConflictException("This product choice is not available at a valid price.");
+                }
                 validateQuantityAgainstStock(product, variant, quantity);
             }
         }
@@ -249,6 +257,14 @@ public class CartService {
         Map<String, ProductEntity> productsById = productRepo.findAllById(productPks).stream()
                 .collect(Collectors.toMap(ProductEntity::getId, p -> p));
 
+        Set<String> unselectedProductIds = items.stream()
+                .filter(item -> item.getProductVariantPk() == null)
+                .map(CartItemEntity::getProductPk)
+                .filter(Objects::nonNull)
+                .collect(Collectors.toSet());
+        Set<String> productsRequiringChoice = unselectedProductIds.isEmpty()
+                ? Set.of() : Set.copyOf(variantRepo.findProductIdsWithChoices(unselectedProductIds));
+
         Set<String> variantPks = items.stream()
                 .map(CartItemEntity::getProductVariantPk)
                 .filter(Objects::nonNull)
@@ -257,7 +273,7 @@ public class CartService {
                 : variantRepo.findAllById(variantPks).stream()
                         .collect(Collectors.toMap(
                                 ProductVariantEntity::getId,
-                                ProductVariantEntity::isAvailable));
+                                variant -> variant.isAvailable() && VariantPricing.isPositive(variant.getRetailPrice())));
 
         Set<UUID> unavailable = new HashSet<>();
         for (CartItemEntity item : items) {
@@ -269,7 +285,7 @@ public class CartService {
                             && product.getPublishStatus() == PublishStatus.PUBLISHED
                             && !product.isDiscontinued()
                             && (variantPk != null
-                                    || product.getStockState() != ProductStockState.OUT_OF_STOCK));
+                                    || (!productsRequiringChoice.contains(productPk) && product.getStockState() != ProductStockState.OUT_OF_STOCK)));
             boolean variantOk = variantPk == null || Boolean.TRUE.equals(variantEnabled.get(variantPk));
             if (!productOk || !variantOk) {
                 unavailable.add(item.getId());
@@ -315,6 +331,10 @@ public class CartService {
 
     private static Instant expiresAfterRetention(Instant interactionAt) {
         return interactionAt.plus(30, ChronoUnit.DAYS);
+    }
+
+    private static boolean hasChoices(ProductEntity product) {
+        return product.getVariants() != null && !product.getVariants().isEmpty();
     }
 
     private BigDecimal resolveUnitPrice(ProductEntity product, ProductVariantEntity variant) {

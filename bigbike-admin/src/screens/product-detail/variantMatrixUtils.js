@@ -69,6 +69,22 @@ export function choiceSignature(options) {
     .join('|')
 }
 
+export function seedChoicePrices(previous, next, singlePrice) {
+  const seed = previous.length === 0 ? singlePrice : previous[0]
+  if (!seed || !(Number(seed.retailPrice) > 0)) return next
+  const samePair = (row) =>
+    Number(row.retailPrice) === Number(seed.retailPrice) &&
+    Number(row.salePrice || 0) === Number(seed.salePrice || 0)
+  if (!previous.every(samePair)) return next
+
+  const previousKeys = new Set(previous.map((row) => row._key))
+  return next.map((row) =>
+    previousKeys.has(row._key) || row.retailPrice
+      ? row
+      : { ...row, retailPrice: seed.retailPrice, salePrice: seed.salePrice || '' },
+  )
+}
+
 // Only run in response to a selection change. Opening a product never regenerates rows.
 export function reconcileChoices(items, parsed, skuPrefix) {
   const generated = buildVariantMatrixVariants(parsed, { skuPrefix })
@@ -118,6 +134,12 @@ export function getChoiceErrors(items, t) {
     if (!sku) errors[`variants.${index}.sku`] = t('products.detail.errVariantSkuRequired')
     else if (counts.get(sku) > 1)
       errors[`variants.${index}.sku`] = t('products.detail.errVariantSkuDuplicate')
+    if (!(Number(row.retailPrice) > 0)) {
+      errors[`variants.${index}.retailPrice`] = t('products.detail.variant.errRetailPriceRequired')
+    }
+    if (Number(row.salePrice) > 0 && Number(row.salePrice) >= Number(row.retailPrice)) {
+      errors[`variants.${index}.salePrice`] = t('products.detail.variant.errSalePriceHigh')
+    }
     if (
       !row.options?.length ||
       row.options.some((option) => !option.name?.trim() || !option.value?.trim())

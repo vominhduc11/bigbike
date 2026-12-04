@@ -173,6 +173,10 @@ class ProductImportMediaPreservationTest {
         assertThat(exported.path("image").path("url").asText()).endsWith(slug + ".jpg");
         assertThat(exported.path("gallery").get(0).path("url").asText()).endsWith(slug + "-g1.jpg");
         assertThat(exported.path("videos").get(0).path("title").asText()).isEqualTo("Video goc");
+        assertThat(exported.hasNonNull("retailPrice")).isFalse();
+        assertThat(exported.hasNonNull("salePrice")).isFalse();
+        assertThat(exported.path("variants").get(0).path("retailPrice").decimalValue())
+                .isEqualByComparingTo("1000000");
         assertThat(exported.path("variants").get(0).hasNonNull("id")).isTrue();
         assertThat(exported.path("variants").get(0).path("imageUrl").asText()).endsWith(slug + "-den.jpg");
 
@@ -183,7 +187,8 @@ class ProductImportMediaPreservationTest {
                     "slug": { "slugVI": "%s" },
                     "categoryId": "mu-bao-hiem",
                     "brandId": "ls2",
-                    "retailPrice": 1000000,
+                    "retailPrice": 5000000,
+                    "salePrice": 4000000,
                     "shortDescription": { "shortDescriptionVI": "<p>Mo ta MOI da doi</p>" },
                     "name": { "nameEN": "Media Preserve EN %s" },
                     "image": { "url": "%s/products/%s-NEW.jpg", "alt": "Anh MOI" },
@@ -209,10 +214,13 @@ class ProductImportMediaPreservationTest {
         // A file that still carries variants is accepted, but the group is reported as ignored.
         assertThat(updateReport.rows().get(0).warnings())
                 .as("row warns that the file's variants were skipped")
-                .anyMatch(w -> "variants".equals(w.field()) && "IGNORED".equals(w.code()));
+                .anyMatch(w -> "variants".equals(w.field()) && "IGNORED".equals(w.code()))
+                .anyMatch(w -> "CHOICE_PRODUCT_PRICE_IGNORED".equals(w.code()));
 
         Product after = catalogReadRepository.findProductById(updateReport.rows().get(0).productId()).orElseThrow();
         assertThat(after).as("product still present after update").isNotNull();
+        assertThat(after.price().retailPrice()).isEqualByComparingTo("1000000");
+        assertThat(after.price().salePrice()).isNull();
 
         // Non-media fields DID replace normally.
         assertThat(after.shortDescription())

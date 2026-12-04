@@ -41,7 +41,7 @@ class PerformanceCiSchemaMigrationPostgresTest {
                 .load();
         var result = flyway.migrate();
         assertThat(result.success).isTrue();
-        assertThat(flyway.info().current().getVersion().getVersion()).isEqualTo("1102");
+        assertThat(flyway.info().current().getVersion().getVersion()).isEqualTo("1103");
         flyway.validate();
 
         try (var connection = DriverManager.getConnection(

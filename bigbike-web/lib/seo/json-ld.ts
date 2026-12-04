@@ -21,7 +21,7 @@ import {
   toProductPath,
 } from "@/lib/utils/routes";
 import { normalizeMetaDescription, stripHtmlToText } from "@/lib/utils/text";
-import { derivePricing } from "@/lib/pricing";
+import { deriveDisplayPricing } from "@/lib/pricing";
 import { resolveMediaUrl } from "@/lib/utils/format";
 import { resolveLinkedVariant, withProductVariant } from "@/lib/utils/product-variant-link";
 
@@ -416,8 +416,8 @@ function buildOffer(
   canonicalUrl: string,
   discontinued = false,
 ): JsonLdObject | undefined {
-  const price = derivePricing(priceSource).current;
-  if (!Number.isFinite(price) || price <= 0) {
+  const price = deriveDisplayPricing(priceSource, discontinued ? "lowest" : "product").current;
+  if (price == null || !Number.isFinite(price) || price <= 0) {
     return undefined;
   }
 
@@ -438,7 +438,7 @@ function buildVariantProductJsonLd(
   product: Product,
   canonicalUrl: string,
 ): JsonLdObject {
-  const price = variant.price ?? product.price;
+  const price = variant.price;
   const stockState = variant.isAvailable ? "IN_STOCK" : "OUT_OF_STOCK";
   const variantUrl = withProductVariant(canonicalUrl, variant.id);
   const image = resolveMediaUrl(variant.image?.url ?? product.image?.url);

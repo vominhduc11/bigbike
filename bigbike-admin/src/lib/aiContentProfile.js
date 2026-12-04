@@ -305,6 +305,8 @@ export async function buildProductProfile({
     ...form,
     translations: { ...fresh.translations, ...form?.translations },
   }
+  const hasChoices = Boolean(fresh.variants?.length || form?.variants?.length)
+  const priceSummary = fresh.price?.variantPriceSummary
   const price = fresh.price?.retailPrice || fresh.retailPrice || form?.retailPrice
   const salePrice = fresh.price?.salePrice || fresh.salePrice || form?.salePrice
   const block = blockContent(form, merged, blockType, L)
@@ -317,8 +319,18 @@ export async function buildProductProfile({
     `- ${L === 'en' ? 'Brand' : 'Thương hiệu'}: ${valueOrMissing(fresh.brand?.name || fresh.brandName || brandName, L)}`,
     `- ${L === 'en' ? 'Language' : 'Ngôn ngữ'}: ${L}`,
     `- ${L === 'en' ? 'Categories' : 'Danh mục'}: ${listOrMissing(productCategories(fresh, { ...form, categoryOptions }, L), L).join('; ')}`,
-    `- ${L === 'en' ? 'Retail price' : 'Giá bán hiện tại'}: ${formatMoney(price, L)}`,
-    `- ${L === 'en' ? 'Sale price' : 'Giá khuyến mãi'}: ${formatMoney(salePrice, L)}`,
+    ...(hasChoices
+      ? [
+          `- ${L === 'en' ? 'Option selling prices' : 'Giá bán các lựa chọn'}: ${
+            priceSummary?.minPrice === priceSummary?.maxPrice
+              ? formatMoney(priceSummary?.minPrice, L)
+              : `${formatMoney(priceSummary.minPrice, L)} – ${formatMoney(priceSummary.maxPrice, L)}`
+          }`,
+        ]
+      : [
+          `- ${L === 'en' ? 'Retail price' : 'Giá bán hiện tại'}: ${formatMoney(price, L)}`,
+          `- ${L === 'en' ? 'Sale price' : 'Giá khuyến mãi'}: ${formatMoney(salePrice, L)}`,
+        ]),
     `- ${L === 'en' ? 'Available options, sizes and colours' : 'Lựa chọn, cỡ và màu đang bán'}: ${listOrMissing(availableVariants(freshVariants, {}, L), L).join('; ')}`,
     `- ${L === 'en' ? 'Content in the block being edited' : 'Nội dung hiện có của khối đang bấm'}: ${serializeContent(block, L)}`,
   ]

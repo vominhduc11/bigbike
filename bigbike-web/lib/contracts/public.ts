@@ -148,10 +148,24 @@ export type PublishStatus = "DRAFT" | "PUBLISHED" | "HIDDEN" | "TRASH";
 
 export type ProductStockState = "IN_STOCK" | "OUT_OF_STOCK";
 
+export type VariantPriceSummary = {
+  minPrice: number | null;
+  maxPrice: number | null;
+  discountPercent: number | null;
+  strikeThroughPrice: number | null;
+};
+
 export type ProductPrice = {
-  retailPrice: number;
+  retailPrice: number | null;
   salePrice?: number | null;
   currency: "VND";
+  variantPriceSummary?: VariantPriceSummary | null;
+};
+
+export type ProductSnapshot = {
+  pricing: ProductPrice & { discountPercent: number };
+  stock: { stockState: string; label: string };
+  variants: ProductVariant[];
 };
 
 type ProductVariantOption = {
@@ -166,7 +180,7 @@ export type ProductVariant = {
   sku?: string;
   name: string;
   options: ProductVariantOption[];
-  price?: ProductPrice;
+  price?: ProductPrice | null;
   stockState: ProductStockState;
   /** Cover image used in chip thumbnails / cart line items. */
   image?: ImageAsset | null;

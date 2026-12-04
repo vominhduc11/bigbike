@@ -1,20 +1,18 @@
 import { NextResponse } from "next/server";
+import type { ProductPrice } from "@/lib/contracts/public";
 import { env } from "@/env";
 import { backendRequestHeaders, passthroughBackendError } from "@/lib/api/backend-proxy";
 
 export const dynamic = "force-dynamic";
 
-const BACKEND =
-  env.BIGBIKE_API_BASE_URL ??
-  env.NEXT_PUBLIC_API_BASE_URL ??
-  "http://localhost:8080";
+const BACKEND = env.BIGBIKE_API_BASE_URL ?? env.NEXT_PUBLIC_API_BASE_URL ?? "http://localhost:8080";
 
 type ProductSummary = {
   id: string;
   slug: string;
   slugEn?: string | null;
   name: string;
-  price?: { retailPrice?: number; salePrice?: number } | null;
+  price?: Partial<ProductPrice> | null;
   image?: { url?: string } | null;
 };
 
@@ -65,7 +63,12 @@ export async function GET(req: Request) {
     );
   } catch {
     return NextResponse.json(
-      { error: { code: "SEARCH_UNAVAILABLE", message: "Search suggestions are temporarily unavailable." } },
+      {
+        error: {
+          code: "SEARCH_UNAVAILABLE",
+          message: "Search suggestions are temporarily unavailable.",
+        },
+      },
       { status: 502, headers: { "Cache-Control": "no-store" } },
     );
   }

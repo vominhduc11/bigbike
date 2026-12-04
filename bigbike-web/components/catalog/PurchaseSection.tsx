@@ -10,12 +10,14 @@ import type {
   Product,
   ProductCommitment,
   ProductPrice,
+  ProductSnapshot,
   ProductStockState,
   ProductVariant,
 } from "@/lib/contracts/public";
 import { useCart } from "@/lib/cart-context";
-import { derivePricing } from "@/lib/pricing";
+import { deriveDisplayPricing, formatDisplayPrice } from "@/lib/pricing";
 import { queryKeys } from "@/lib/query/keys";
+import { cn } from "@/lib/utils";
 import { formatVnd, safeText } from "@/lib/utils/format";
 import {
   collectAttributeNames,
@@ -35,7 +37,7 @@ import { RatingBlock } from "./purchase/RatingBlock";
 import { BuyButtons } from "./purchase/BuyButtons";
 import { reportStorefrontFailure } from "@/lib/observability/storefront-error";
 import { resolveLinkedVariant, variantOptions } from "@/lib/utils/product-variant-link";
-import { getAnalyticsVariant, toGa4ItemFromProduct, trackViewItem } from "@/lib/analytics";
+import { toGa4ItemFromProduct, trackViewItem } from "@/lib/analytics";
 
 type Props = {
   product: Product;
@@ -48,19 +50,8 @@ type Props = {
   previewMode?: boolean;
   /** GMC deep link: render the selected variant's actual price, image and stock immediately. */
   initialVariantId?: string;
+  onChoiceChange?: (id: string | null) => void;
   fallback?: boolean;
-};
-
-/** Shape trả về của /api/products/[slug]/snapshot — chỉ phần cần freshness (giá/tồn/variants). */
-type ProductSnapshot = {
-  pricing: {
-    retailPrice: number;
-    salePrice: number | null;
-    discountPercent: number;
-    currency: string;
-  };
-  stock: { stockState: string; label: string };
-  variants: ProductVariant[];
 };
 
 export function PurchaseSection({
@@ -71,6 +62,7 @@ export function PurchaseSection({
   zaloUrl,
   previewMode = false,
   initialVariantId,
+  onChoiceChange,
   fallback = false,
 }: Props) {
   const tb = useTranslations("PdpBuyBox");
@@ -103,30 +95,23 @@ export function PurchaseSection({
     enabled: !previewMode,
   });
 
-  // Override giá/tồn bằng snapshot khi đã có; ảnh/gallery/options GIỮ NGUYÊN từ props
-  // ISR — snapshot là projection "listing" nhẹ, KHÔNG mang variant.image/gallery (xem
+  // Giá/tồn/options lấy từ snapshot khi đã có; ảnh/gallery GIỮ NGUYÊN từ props ISR —
+  // snapshot là projection "listing" nhẹ, KHÔNG mang variant.image/gallery (xem
   // CatalogReadService.getProductSnapshotByIdOrSlug), nên không được thay hẳn cả mảng
   // variants kẻo ảnh màu ở VariantPicker biến mất ngay sau khi poll xong.
   const variants = useMemo<ProductVariant[]>(() => {
     const base = product.variants ?? [];
     if (!snapshot) return base;
-    const freshById = new Map(snapshot.variants.map((v) => [v.id, v]));
-    return base.map((v) => {
-      const fresh = freshById.get(v.id);
-      return fresh
-        ? { ...v, price: fresh.price, stockState: fresh.stockState, isAvailable: fresh.isAvailable }
-        : v;
-    });
+    const baseById = new Map(base.map((variant) => [variant.id, variant]));
+    return snapshot.variants.map((fresh) => ({
+      ...baseById.get(fresh.id),
+      ...fresh,
+      image: baseById.get(fresh.id)?.image,
+      gallery: baseById.get(fresh.id)?.gallery,
+    }));
   }, [snapshot, product.variants]);
   const freshPrice = useMemo<ProductPrice>(
-    () =>
-      snapshot
-        ? {
-            retailPrice: snapshot.pricing.retailPrice,
-            salePrice: snapshot.pricing.salePrice,
-            currency: "VND",
-          }
-        : product.price,
+    () => (snapshot ? snapshot.pricing : product.price),
     [snapshot, product.price],
   );
   const freshStockState =
@@ -158,22 +143,22 @@ export function PurchaseSection({
     [variants, hasVariants, selectedOptions, useLinkedVariant, initialVariantId],
   );
 
-  const initialAnalyticsVariant = useRef(
-    resolveLinkedVariant(product, initialVariantId) ?? getAnalyticsVariant(product),
-  );
+  useEffect(() => {
+    onChoiceChange?.(selectedVariant?.id ?? null);
+  }, [onChoiceChange, selectedVariant]);
   const lastViewedItem = useRef<string | null>(null);
   useEffect(() => {
     if (previewMode) return;
     // Clearing one option while changing sizes must not report a fictitious default selection.
     if (hasVariants && !selectedVariant && lastViewedItem.current) return;
-    const variant = selectedVariant ?? initialAnalyticsVariant.current;
-    const analyticsProduct = { ...product, price: freshPrice };
+    const variant = selectedVariant ?? undefined;
+    const analyticsProduct = { ...product, price: freshPrice, variants };
     const item = toGa4ItemFromProduct(analyticsProduct, { variant });
     const identity = `${product.id}:${item.item_id}`;
     if (lastViewedItem.current === identity) return;
     lastViewedItem.current = identity;
     trackViewItem(analyticsProduct, variant);
-  }, [previewMode, product, freshPrice, hasVariants, selectedVariant]);
+  }, [previewMode, product, freshPrice, hasVariants, selectedVariant, variants]);
 
   // Gallery color-scoped: chọn màu mới đổi gallery; chọn size không đổi.
   const colorVariant = useMemo(
@@ -181,9 +166,9 @@ export function PurchaseSection({
     [variants, selectedOptions],
   );
 
-  const priceSource = selectedVariant?.price ?? freshPrice;
-  const { current, retail, isSale } = derivePricing(priceSource);
-  const showOld = isSale;
+  const pricing = selectedVariant
+    ? deriveDisplayPricing(selectedVariant.price, "choice")
+    : deriveDisplayPricing(freshPrice);
 
   // STOCK_RULE_009 — hiển thị buy-box PDP (display-only, KHÔNG đổi điều kiện mua
   // ở STOCK_RULE_005/006). Mô hình tồn kho giờ là boolean Còn/Hết — KHÔNG hiển thị
@@ -200,7 +185,7 @@ export function PurchaseSection({
     !previewMode &&
     !fallbackLocked &&
     !isOutOfStock &&
-    (!hasVariants || (!!selectedVariant && selectedVariant.isAvailable));
+    (!hasVariants || (!!selectedVariant && selectedVariant.isAvailable && pricing.current != null));
 
   // Đánh giá là section flat luôn hiển thị (không còn là tab) — cuộn thẳng tới #reviews.
   function scrollToReviews(e: React.MouseEvent<HTMLAnchorElement>) {
@@ -350,14 +335,26 @@ export function PurchaseSection({
             <div className="flex items-start justify-between gap-3 flex-wrap">
               <div>
                 <p className="m-0 flex flex-wrap items-baseline gap-x-3">
-                  <span className="font-body text-a1-title font-bold leading-tight text-brand">
-                    {formatVnd(current, locale, " ₫")}
+                  <span
+                    className={cn(
+                      "font-body font-bold leading-tight text-brand",
+                      pricing.current === pricing.maximum
+                        ? "text-a1-title"
+                        : "text-a3-section sm:text-a1-title",
+                    )}
+                  >
+                    {formatDisplayPrice(pricing, locale, " ₫")}
                   </span>
-                  {showOld ? (
+                  {pricing.strikeThrough != null ? (
                     <del className="font-body text-a4-content text-muted-foreground">
-                      {formatVnd(retail, locale, " ₫")}
+                      {formatVnd(pricing.strikeThrough, locale, " ₫")}
                     </del>
                   ) : null}
+                  {hasVariants && !!pricing.discountPercent && (
+                    <span className="font-body text-a5-meta font-semibold text-brand">
+                      -{pricing.discountPercent}%
+                    </span>
+                  )}
                 </p>
               </div>
               <div className="status">

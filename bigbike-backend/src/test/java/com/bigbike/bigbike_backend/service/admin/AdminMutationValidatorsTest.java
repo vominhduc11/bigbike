@@ -467,10 +467,7 @@ class AdminMutationValidatorsTest {
     }
 
     @Test
-    void validateProductFieldsRequired_hasVariants_productHasSharedPrice_variantRetailPriceNotRequired() {
-        // PRODUCT_RULE_013 (2026-07-07) — a variant without its own retailPrice falls back to the
-        // product's shared retailPrice (completeCoreEntity() already has one), so only its missing
-        // SKU should be flagged, not its retailPrice.
+    void validateProductFieldsRequired_hasVariants_productHasLegacyParentPrice_variantRetailStillRequired() {
         ProductEntity entity = completeCoreEntity();
         ProductVariantEntity variant = new ProductVariantEntity();
         variant.setId("var_1");
@@ -479,14 +476,12 @@ class AdminMutationValidatorsTest {
 
         AdminMutationValidators.validateProductFieldsRequired(entity, false, errors);
 
-        assertThat(fields(errors)).containsExactly("variants[0].sku");
+        assertThat(fields(errors)).containsExactlyInAnyOrder("variants[0].sku", "variants[0].retailPrice");
     }
 
     @Test
     void validateProductFieldsRequired_variantSalePriceWithoutOwnRetailPrice_isRejected() {
-        // A variant with no retailPrice of its own is not "self-priced" (VariantPricing.
-        // hasOwnPrice) — a salePrice submitted alone would be silently ignored, so it's rejected.
-        ProductEntity entity = completeCoreEntity(); // has a shared retailPrice
+        ProductEntity entity = completeCoreEntity();
         ProductVariantEntity variant = new ProductVariantEntity();
         variant.setId("var_1");
         variant.setSku("LS2-FF800-RED-M");
@@ -496,7 +491,7 @@ class AdminMutationValidatorsTest {
 
         AdminMutationValidators.validateProductFieldsRequired(entity, false, errors);
 
-        assertThat(fields(errors)).containsExactly("variants[0].salePrice");
+        assertThat(fields(errors)).containsExactlyInAnyOrder("variants[0].retailPrice", "variants[0].salePrice");
     }
 
     @Test

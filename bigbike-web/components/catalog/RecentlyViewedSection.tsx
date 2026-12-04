@@ -24,7 +24,8 @@ function toCardProduct(p: RecentProduct): Product {
     name: p.name,
     category: { id: "", slug: "", name: p.categoryName ?? "" },
     image: p.imageUrl ? { url: p.imageUrl, alt: p.name } : undefined,
-    price: { retailPrice: p.price ?? 0, currency: "VND" },
+    price: p.pricing ?? { retailPrice: p.price ?? null, currency: "VND" },
+    discontinued: p.discontinued,
     stockState: "IN_STOCK",
     publishStatus: "PUBLISHED",
     homepageBlock: "NONE",
@@ -60,7 +61,9 @@ export function RecentlyViewedSection({ currentProductId, currentProduct }: Prop
 
   useEffect(() => {
     saveRecentProduct(localizedCurrentProduct);
-    const filtered = getRecentProducts().filter((p) => p.id !== currentProductId).slice(0, 6);
+    const filtered = getRecentProducts()
+      .filter((p) => p.id !== currentProductId)
+      .slice(0, 6);
     const id = setTimeout(() => setItems(filtered), 0);
     return () => clearTimeout(id);
   }, [currentProductId, localizedCurrentProduct]);
@@ -72,7 +75,10 @@ export function RecentlyViewedSection({ currentProductId, currentProduct }: Prop
   return (
     <section className="py-10">
       <div className="mb-10 text-center">
-        <h2 id="recently-viewed-heading" className="font-body text-a3-section font-bold text-foreground">
+        <h2
+          id="recently-viewed-heading"
+          className="font-body text-a3-section font-bold text-foreground"
+        >
           {tRecent("heading")}
         </h2>
       </div>

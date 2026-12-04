@@ -8,7 +8,7 @@ import { MediaImage } from "@/components/ui/MediaImage";
 import { RatingDisplay } from "@/components/ui/RatingDisplay";
 import { trackSelectItem, type Ga4List } from "@/lib/analytics";
 import type { Product } from "@/lib/contracts/public";
-import { derivePricing } from "@/lib/pricing";
+import { deriveDisplayPricing, formatDisplayPrice } from "@/lib/pricing";
 import { cn } from "@/lib/utils";
 import { formatVnd, resolveMediaUrl, safeText, toLegacyWpMediaUrl } from "@/lib/utils/format";
 
@@ -43,7 +43,9 @@ export function ProductCard({
 }: ProductCardProps) {
   const locale = useLocale();
   const t = useTranslations("Product");
-  const { current, retail, isSale, discountPercent } = derivePricing(product.price);
+  const pricing = deriveDisplayPricing(product.price, product.discontinued ? "lowest" : "product");
+  const { current, maximum, strikeThrough, discountPercent } = pricing;
+  const hasPriceRange = current !== maximum;
   const imageUrl = toLegacyWpMediaUrl(resolveMediaUrl(product.image?.url?.trim()));
   const responsiveImage = imageUrl && product.image ? { ...product.image, url: imageUrl } : null;
   const name = safeText(product.name, "");
@@ -93,7 +95,7 @@ export function ProductCard({
           )}
         </LocalizedLink>
 
-        {isSale && discountPercent ? (
+        {discountPercent ? (
           <div
             data-product-sale
             className="absolute left-0 top-5 flex h-8 w-20 items-center justify-center bg-[url('/brand/product-sale-ticket.svg')] bg-left-top bg-no-repeat"
@@ -136,10 +138,12 @@ export function ProductCard({
         </h3>
 
         <div className="flex flex-wrap items-baseline gap-x-5 gap-y-1 font-body text-a5-meta font-semibold leading-normal text-brand">
-          <span>{formatVnd(current, locale, " ₫")}</span>
-          {isSale ? (
+          <span className={hasPriceRange ? "text-xs leading-snug sm:text-a5-meta" : undefined}>
+            {formatDisplayPrice(pricing, locale, " ₫")}
+          </span>
+          {strikeThrough != null ? (
             <span data-product-old-price className="text-border-default line-through">
-              {formatVnd(retail, locale, " ₫")}
+              {formatVnd(strikeThrough, locale, " ₫")}
             </span>
           ) : null}
         </div>

@@ -36,10 +36,13 @@ import com.bigbike.bigbike_backend.service.search.StorefrontSearchRules;
 import com.bigbike.bigbike_backend.service.admin.BrandLogoValidationService;
 import com.bigbike.bigbike_backend.service.catalog.CatalogColorAccessibilityLabelService;
 import com.bigbike.bigbike_backend.util.AdminSearchText;
+import jakarta.persistence.criteria.CommonAbstractCriteria;
 import jakarta.persistence.criteria.CriteriaBuilder;
 import jakarta.persistence.criteria.CriteriaQuery;
 import jakarta.persistence.criteria.Expression;
 import jakarta.persistence.criteria.JoinType;
+import jakarta.persistence.criteria.Nulls;
+import jakarta.persistence.criteria.Path;
 import jakarta.persistence.criteria.Predicate;
 import jakarta.persistence.criteria.Root;
 import jakarta.persistence.criteria.Subquery;
@@ -173,7 +176,7 @@ public class JpaCatalogReadRepository implements CatalogReadRepository {
     /** PRODUCT_RULE_012: the public catalog filters by the displayed sale price. */
     private static Expression<BigDecimal> effectivePriceExpression(
             CriteriaBuilder cb,
-            Root<ProductEntity> root
+            Path<?> root
     ) {
         Expression<BigDecimal> retail = root.get("retailPrice");
         Expression<BigDecimal> sale = root.get("salePrice");
@@ -182,6 +185,56 @@ public class JpaCatalogReadRepository implements CatalogReadRepository {
                         cb.greaterThan(sale, BigDecimal.ZERO),
                         cb.lessThan(sale, retail)), sale)
                 .otherwise(retail);
+    }
+
+    /** SQL equivalents of the eligible choice set and price selection in VariantPricing. */
+    private static Predicate hasChoices(CommonAbstractCriteria query, CriteriaBuilder cb,
+            Root<ProductEntity> product, boolean availableOnly) {
+        Subquery<Integer> queryChoices = query.subquery(Integer.class);
+        Root<ProductVariantEntity> choice = queryChoices.from(ProductVariantEntity.class);
+        Predicate belongs = cb.equal(choice.get("product"), product);
+        queryChoices.select(cb.literal(1)).where(availableOnly
+                ? cb.and(belongs, cb.isTrue(choice.get("isAvailable"))) : belongs);
+        return cb.exists(queryChoices);
+    }
+
+    private static Predicate eligibleChoice(CriteriaBuilder cb, Root<ProductVariantEntity> choice,
+            Root<ProductEntity> product, Predicate hasAvailableChoice) {
+        return cb.and(cb.equal(choice.get("product"), product),
+                cb.greaterThan(choice.get("retailPrice"), BigDecimal.ZERO),
+                cb.or(cb.isTrue(choice.get("isAvailable")), cb.not(hasAvailableChoice)));
+    }
+
+    private static List<Predicate> priceBounds(CriteriaBuilder cb, Expression<BigDecimal> price,
+            Long minPrice, Long maxPrice) {
+        List<Predicate> bounds = new ArrayList<>();
+        if (minPrice != null) bounds.add(cb.greaterThanOrEqualTo(price, BigDecimal.valueOf(minPrice)));
+        if (maxPrice != null) bounds.add(cb.lessThanOrEqualTo(price, BigDecimal.valueOf(maxPrice)));
+        return bounds;
+    }
+
+    private static Predicate matchesPrice(CriteriaQuery<?> query, CriteriaBuilder cb, Root<ProductEntity> product,
+            Long minPrice, Long maxPrice) {
+        Subquery<Integer> matching = query.subquery(Integer.class);
+        Root<ProductVariantEntity> choice = matching.from(ProductVariantEntity.class);
+        List<Predicate> choicePredicates = priceBounds(cb, effectivePriceExpression(cb, choice), minPrice, maxPrice);
+        choicePredicates.add(eligibleChoice(cb, choice, product, hasChoices(matching, cb, product, true)));
+        matching.select(cb.literal(1)).where(choicePredicates.toArray(Predicate[]::new));
+
+        List<Predicate> parentPredicates = priceBounds(cb, effectivePriceExpression(cb, product), minPrice, maxPrice);
+        parentPredicates.add(cb.not(hasChoices(query, cb, product, false)));
+        return cb.or(cb.exists(matching), cb.and(parentPredicates.toArray(Predicate[]::new)));
+    }
+
+    private static Expression<BigDecimal> sortPrice(CriteriaQuery<?> query, CriteriaBuilder cb,
+            Root<ProductEntity> product, boolean descending) {
+        Subquery<BigDecimal> aggregate = query.subquery(BigDecimal.class);
+        Root<ProductVariantEntity> choice = aggregate.from(ProductVariantEntity.class);
+        Expression<BigDecimal> price = effectivePriceExpression(cb, choice);
+        aggregate.select(descending ? cb.max(price) : cb.min(price))
+                .where(eligibleChoice(cb, choice, product, hasChoices(aggregate, cb, product, true)));
+        return cb.<BigDecimal>selectCase().when(hasChoices(query, cb, product, false), aggregate)
+                .otherwise(effectivePriceExpression(cb, product));
     }
 
     private static Specification<ProductEntity> buildPublicListingSpec(
@@ -218,12 +271,8 @@ public class JpaCatalogReadRepository implements CatalogReadRepository {
                         ? cb.isTrue(root.get("genderMale"))
                         : cb.isTrue(root.get("genderFemale")));
             }
-            Expression<BigDecimal> effectivePrice = effectivePriceExpression(cb, root);
-            if (minPrice != null) {
-                predicates.add(cb.greaterThanOrEqualTo(effectivePrice, BigDecimal.valueOf(minPrice)));
-            }
-            if (maxPrice != null) {
-                predicates.add(cb.lessThanOrEqualTo(effectivePrice, BigDecimal.valueOf(maxPrice)));
+            if (minPrice != null || maxPrice != null) {
+                predicates.add(matchesPrice(query, cb, root, minPrice, maxPrice));
             }
             if (homepageBlock != null) {
                 predicates.add(cb.equal(root.get("homepageBlock"), homepageBlock));
@@ -235,14 +284,16 @@ public class JpaCatalogReadRepository implements CatalogReadRepository {
                 switch (sortSpec.field()) {
                     case "name" -> {
                         Expression<String> nameLower = cb.lower(root.get("name"));
-                        query.orderBy(desc ? cb.desc(nameLower) : cb.asc(nameLower));
+                        query.orderBy(desc ? cb.desc(nameLower) : cb.asc(nameLower), cb.asc(root.get("id")));
                     }
                     case "price" -> {
-                        query.orderBy(desc ? cb.desc(effectivePrice) : cb.asc(effectivePrice));
+                        Expression<BigDecimal> price = sortPrice(query, cb, root, desc);
+                        query.orderBy(desc ? cb.desc(price, Nulls.LAST)
+                                : cb.asc(price, Nulls.LAST), cb.asc(root.get("id")));
                     }
                     default -> {
                         Expression<java.time.Instant> created = root.get("createdAt");
-                        query.orderBy(desc ? cb.desc(created) : cb.asc(created));
+                        query.orderBy(desc ? cb.desc(created) : cb.asc(created), cb.asc(root.get("id")));
                     }
                 }
             }
@@ -325,11 +376,7 @@ public class JpaCatalogReadRepository implements CatalogReadRepository {
                 ),
                 List.of(),
                 List.of(),
-                new ProductPrice(
-                        entity.getRetailPrice(),
-                        entity.getSalePrice(),
-                        entity.getCurrency()
-                ),
+                VariantPricing.productPrice(entity),
                 List.of(),
                 entity.getStockState(),
                 entity.getAvailable(),
@@ -395,11 +442,7 @@ public class JpaCatalogReadRepository implements CatalogReadRepository {
                 ),
                 List.of(),
                 List.of(),
-                new ProductPrice(
-                        entity.getRetailPrice(),
-                        entity.getSalePrice(),
-                        entity.getCurrency()
-                ),
+                VariantPricing.productPrice(entity),
                 toVariantsForListing(entity, locale),
                 entity.getStockState(),
                 entity.getAvailable(),
@@ -446,16 +489,7 @@ public class JpaCatalogReadRepository implements CatalogReadRepository {
 
     /** Same as {@link #toVariant} but skips gallery — list/facets never render variant media. */
     private ProductVariant toVariantForListing(ProductVariantEntity entity, ProductEntity product, String locale, UnaryOperator<String> colorLabel) {
-        // PRODUCT_RULE_013: a variant without its own retailPrice falls back to the product's shared
-        // retailPrice/salePrice (VariantPricing) — same rule used by cart/checkout pricing.
-        BigDecimal effectiveRetail = VariantPricing.regularPrice(product, entity);
-        ProductPrice price = effectiveRetail == null
-                ? null
-                : new ProductPrice(
-                        effectiveRetail,
-                        VariantPricing.salePrice(product, entity),
-                        entity.getCurrency() == null ? "VND" : entity.getCurrency()
-                );
+        ProductPrice price = VariantPricing.choicePrice(entity, product.getCurrency());
 
         List<ProductVariantOption> options = entity.getOptions() == null
                 ? List.of()
@@ -722,11 +756,7 @@ public class JpaCatalogReadRepository implements CatalogReadRepository {
                 ),
                 toGallery(entity, publicView, locale),
                 toVideos(entity, publicView, locale),
-                new ProductPrice(
-                        entity.getRetailPrice(),
-                        entity.getSalePrice(),
-                        entity.getCurrency()
-                ),
+                VariantPricing.productPrice(entity),
                 toVariants(entity, publicView, locale),
                 entity.getStockState(),
                 entity.getAvailable(),
@@ -1081,16 +1111,7 @@ public class JpaCatalogReadRepository implements CatalogReadRepository {
     }
 
     private ProductVariant toVariant(ProductVariantEntity entity, ProductEntity product, boolean publicView, String locale, UnaryOperator<String> colorLabel) {
-        // PRODUCT_RULE_013: a variant without its own retailPrice falls back to the product's shared
-        // retailPrice/salePrice (VariantPricing) — same rule used by cart/checkout pricing.
-        BigDecimal effectiveRetail = VariantPricing.regularPrice(product, entity);
-        ProductPrice price = effectiveRetail == null
-                ? null
-                : new ProductPrice(
-                        effectiveRetail,
-                        VariantPricing.salePrice(product, entity),
-                        entity.getCurrency() == null ? "VND" : entity.getCurrency()
-                );
+        ProductPrice price = VariantPricing.choicePrice(entity, product.getCurrency());
 
         // Prefer the human-readable attribute label over the raw slug so the
         // storefront displays "Đen bóng" / "Màu sắc" rather than "den-bong" /

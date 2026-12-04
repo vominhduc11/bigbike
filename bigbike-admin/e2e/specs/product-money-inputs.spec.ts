@@ -61,46 +61,51 @@ test('product money inputs stay local and clean at desktop/tablet/mobile viewpor
   await navigateSpa(adminPage, `/admin/products/${productId}`)
   await waitForScreenReady(adminPage)
 
-  const pricingCard = adminPage
-    .locator('.detail-section')
-    .filter({ hasText: 'Giá & trạng thái' })
-    .first()
-  await expect(pricingCard.getByLabel(/Giá niêm yết/).first()).toBeVisible()
+  // PRODUCT_RULE_013: with choices, prices live on the choices only.
+  const section = (heading: RegExp) =>
+    adminPage
+      .locator('.detail-section')
+      .filter({ has: adminPage.getByRole('heading', { name: heading }) })
+  const choices = section(/^Lựa chọn sản phẩm/)
+  await expect(section(/^Trạng thái/)).toBeVisible()
+  await expect(section(/^Giá & trạng thái/)).toHaveCount(0)
+  await choices.getByText('Điền giá cho tất cả lựa chọn', { exact: true }).click()
+  const bulk = choices.locator('details').first()
 
   for (const viewport of VIEWPORTS) {
     await adminPage.setViewportSize(viewport)
 
-    const productRetail = pricingCard.getByLabel(/Giá niêm yết/).first()
-    await replaceWithoutSaving(productRetail, '2000000', '2.000.000')
-
-    const productSale = pricingCard.getByLabel(/Giá khuyến mãi/).first()
-    if ((await productSale.count()) && (await productSale.isVisible())) {
-      await replaceWithoutSaving(productSale, '0', '')
-    }
-
-    const variantRetail = adminPage.locator('input[aria-label*="Giá niêm yết"]:visible').first()
-    if (await variantRetail.count()) {
-      await replaceWithoutSaving(variantRetail, '2300000', '2.300.000')
-    }
+    await replaceWithoutSaving(bulk.getByLabel(/^Giá niêm yết/), '2000000', '2.000.000')
+    await replaceWithoutSaving(bulk.getByLabel(/^Giá khuyến mãi/), '0', '')
+    await replaceWithoutSaving(
+      choices.locator('input[aria-label^="Giá niêm yết"]:visible:not(details input)').first(),
+      '2300000',
+      '2.300.000',
+    )
   }
 
-  // Select one real variant and verify bulk edit only changes the in-memory form.
+  // Filling every choice asks first and only changes the in-memory form.
   await adminPage.setViewportSize({ width: 1440, height: 900 })
-  const rowCheckbox = adminPage.locator('tbody tr:visible [role="checkbox"]').first()
-  if (await rowCheckbox.count()) {
-    await rowCheckbox.scrollIntoViewIfNeeded()
-    await rowCheckbox.click()
-    await adminPage
-      .getByRole('button', { name: 'Điền giá cho các dòng đã chọn', exact: true })
-      .click()
-    const dialog = adminPage.getByRole('dialog').last()
-    await dialog.locator('input').first().fill('2400000')
-    await dialog.getByRole('button', { name: 'Áp dụng giá', exact: true }).click()
+  await replaceWithoutSaving(bulk.getByLabel(/^Giá niêm yết/), '2400000', '2.400.000')
+  await bulk.getByRole('button', { name: 'Áp dụng', exact: true }).click()
+  await adminPage.getByRole('button', { name: 'Xác nhận', exact: true }).click()
+  for (const input of await choices.locator('tbody input[aria-label^="Giá niêm yết"]').all()) {
+    await expect(input).toHaveValue('2.400.000')
   }
 
   expect(
     mutationRequests,
     'Gõ/chọn giá không được gọi API mutation trước Lưu/Áp dụng nghiệp vụ',
   ).toEqual([])
+  expectRuntimeClean(collect)
+})
+
+test('a product without choices keeps its own price inputs', async ({ adminPage, collect }) => {
+  await navigateSpa(adminPage, '/admin/products/new')
+  const pricingCard = adminPage
+    .locator('.detail-section')
+    .filter({ has: adminPage.getByRole('heading', { name: /^Giá & trạng thái/ }) })
+  await replaceWithoutSaving(pricingCard.getByLabel(/^Giá niêm yết/), '2000000', '2.000.000')
+  await replaceWithoutSaving(pricingCard.getByPlaceholder('vd: 5.500.000'), '0', '')
   expectRuntimeClean(collect)
 })

@@ -127,7 +127,7 @@ test('real catalog choices and recovered article tables remain editable without 
   expectRuntimeClean(collect)
 })
 
-test('generated options save as a draft with inherited prices and keep existing rows when adding a color', async ({
+test('generated options save as a draft with their own prices and keep existing rows when adding a color', async ({
   adminPage: page,
   authHolder,
   collect,
@@ -178,7 +178,11 @@ test('generated options save as a draft with inherited prices and keep existing 
     expect(item.publishStatus).toBe('DRAFT')
     expect(item.variants).toHaveLength(1)
     const request = response.request().postDataJSON()
-    expect(request.variants[0].retailPrice ?? null).toBeNull()
+    // PRODUCT_RULE_013: the first choice takes over the single-product price once;
+    // from then on only the choice carries a price.
+    expect(request.variants[0].retailPrice).toBe(590000)
+    expect(request.retailPrice ?? null).toBeNull()
+    await expect(price).toHaveCount(0)
     expect(request.variants[0].sku).toMatch(new RegExp(`^${rootSku}-`))
     const firstId = item.variants[0].id
     const row = choices.locator('tbody tr').first()
@@ -199,7 +203,8 @@ test('generated options save as a draft with inherited prices and keep existing 
     expect(persisted.variants[0]).toMatchObject({ id: firstId, sku: `${rootSku}-CUSTOM` })
     const changed = saved.request().postDataJSON().variants
     expect(changed[0]).toMatchObject({ retailPrice: 650000, isAvailable: false })
-    expect(changed[1].retailPrice ?? null).toBeNull()
+    // Every existing choice shares one price, so the new colour starts from it.
+    expect(changed[1].retailPrice).toBe(650000)
     expectRuntimeClean(collect)
   } finally {
     if (createdId) {

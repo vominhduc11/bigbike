@@ -338,7 +338,7 @@ from either the product-list or facets request remains an API error; the storefr
 a system-failure message and must not turn that failure into the empty-result message. Status:
 `OWNER_CONFIRMED_2026-09-05`.
 
-**Current counting semantics:** counts use `PUBLISHED + discontinued=false`, honor category descendants and count unique products. Every selectable facet excludes its own active dimension while honoring search and all other dimensions; values inside brand/color/finish/size use OR, dimensions use AND. When both color and finish are active, the same raw visual option must satisfy both. Non-selected zero buckets are omitted. The price range never applies its own active price selection. Effective price is the positive sale price only when it is strictly below retail; otherwise it is retail. Status: `CONFIRMED_FROM_OWNER_DECISION_2026-08-19` — `BUSINESS_RULES.md` `CATALOG_RULE_005`–`CATALOG_RULE_011`.
+**Current counting semantics:** counts use `PUBLISHED + discontinued=false`, honor category descendants and count unique products. Every selectable facet excludes its own active dimension while honoring search and all other dimensions; values inside brand/color/finish/size use OR, dimensions use AND. When both color and finish are active, the same raw visual option must satisfy both. Non-selected zero buckets are omitted. The price range never applies its own active price selection. Effective price is the positive sale price only when it is strictly below retail; otherwise it is retail. Status: `CONFIRMED_FROM_OWNER_DECISION_2026-08-19` — `BUSINESS_RULES.md` `CATALOG_RULE_005`–`CATALOG_RULE_011`. A price bound matches an actual eligible choice price. The histogram counts each matching product once per bucket. See `PRODUCT_RULE_023`.
 
 ## Public Reviews Contract
 
@@ -944,6 +944,8 @@ changes `DRAFT ↔ PUBLISHED`.
 
 ### Full product catalog CSV export
 
+For products with choices, CSV leaves the parent price columns empty and preserves the prices in the choices JSON group.
+
 `GET /api/v1/admin/products/export.csv` is the Product module's CSV catalog export. It requires `reports.export`, records an audit event for every valid export stream, and never applies a row cap. The response is streamed in deterministic ascending `id` order.
 
 Query parameters:
@@ -1083,8 +1085,10 @@ The storefront exposes only these deterministic sort choices:
 | Phù hợp nhất | `relevance`, or the default when `q` is present and no explicit non-relevance sort is requested | Customer search relevance from `SEARCH_RULE_002`; then availability, newest and stable id |
 | Mới nhất | omitted, `menu_order`, or legacy `date` | `createdAt DESC`, then stable id |
 | Bán chạy | `popularity` | `SUM(order_line_items.quantity)` for orders not `CANCELLED`, then newest, then id |
-| Giá tăng | `price` + `order=asc` | effective price ascending, then id |
-| Giá giảm | `price-desc` or `price` + `order=desc` | effective price descending, then id |
+| Giá tăng | `price` + `order=asc` | lowest eligible selling price ascending, then id ascending |
+| Giá giảm | `price-desc` or `price` + `order=desc` | highest eligible selling price descending, then id ascending |
+
+Price filtering uses inclusive bounds over individual eligible prices as specified by `PRODUCT_RULE_023`. A product does not match an interval merely because its overall price range overlaps it.
 
 The list and facets always exclude `discontinued=true`. Status:
 `CONFIRMED_FROM_OWNER_DECISION_2026-08-15` — `BUSINESS_RULES.md`
@@ -1140,6 +1144,8 @@ Resolution happens per-request: the full category set is loaded and walked via B
 Status: `CONFIRMED_FROM_CODE` — `JpaCatalogReadRepository.resolveCategoryIdWithDescendants` / `resolveCategorySlugWithDescendants`, called from `findProductsFiltered` (admin) and `findPublishedProductsPaged` (public) before building the respective `Specification`.
 
 ### Product list — list-view payload vs detail payload
+
+List, detail and search suggestions expose `price.variantPriceSummary` for products with choices. Purchase refresh exposes the same object as `pricing.variantPriceSummary`. Existing price fields use the cheapest eligible choice. An unpriced choice cannot be purchased. Removing all choices through product PATCH requires an explicit positive `retailPrice` in the same request. See `DATA_CONTRACT.md` and `PRODUCT_RULE_023`.
 
 `GET /api/v1/products` returns a **list view** of each `Product`, not the full
 detail object. The list view carries only what the storefront catalog grid/card
@@ -1358,6 +1364,8 @@ Status: `CONFIRMED_FROM_CODE`
 Evidence: `AdminMutationValidators.validatePublicUrl`/`validateSeoMeta`, `CatalogRequestValidator` (`isDev` field + 3 call sites), `ContentRequestValidator` (`isDev` field), `bigbike-admin/src/screens/product-detail/constants.js` (`canonicalUrlFromSlug`, `PRODUCT_STOREFRONT_BASE`).
 
 ### Bulk product import — JSON (V2026-07-04; CSV path removed V2026-07-06)
+
+When updating a product with choices, ignore supplied `retailPrice` and `salePrice` and return row warnings in both review and commit. Existing choices are never changed. Other valid changes still save; warn about any existing choice without a valid price. Single-product JSON export omits parent prices for products with choices and exports each choice price. Old JSON files remain readable.
 
 Lets a shop owner create/update many products at once from a single JSON file (typically ChatGPT/Claude-generated) instead of one-by-one via the form. Two-step flow: validate (dry-run report) → commit (actually saves). **CSV was removed on 2026-07-06** — a JSON object already carries the full product (goods *and* rich content), so the earlier goods-in-CSV + content-in-JSON split was collapsed to one JSON format; the `type` param is gone.
 

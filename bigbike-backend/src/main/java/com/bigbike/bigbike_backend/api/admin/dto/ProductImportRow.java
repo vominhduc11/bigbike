@@ -42,8 +42,8 @@ public class ProductImportRow {
     private String gender;
 
     // Owner decision 2026-07-07: retailPrice/salePrice always show in export, null-filled when the
-    // product has no shared price (e.g. a variant-priced product with no product-level fallback) or
-    // isn't on sale, instead of being dropped — same treatment as the bilingual VI/EN columns below.
+    // product has choices (PRODUCT_RULE_013: prices then live on the choices only) or isn't on sale,
+    // instead of being dropped — same treatment as the bilingual VI/EN columns below.
     // ProductImportRowMapper only calls request.setRetailPrice(...)/setSalePrice(...) when the value
     // is non-null, so an explicit JSON `null` here behaves exactly like an omitted key on import
     // (both leave the existing value untouched on update) — safe either way, unlike

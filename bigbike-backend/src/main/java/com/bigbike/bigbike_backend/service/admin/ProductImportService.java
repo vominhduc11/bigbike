@@ -46,6 +46,7 @@ import com.fasterxml.jackson.databind.introspect.AnnotatedMember;
 import com.fasterxml.jackson.databind.introspect.JacksonAnnotationIntrospector;
 import jakarta.validation.ConstraintViolation;
 import jakarta.validation.Validator;
+import com.bigbike.bigbike_backend.service.pricing.VariantPricing;
 import java.io.IOException;
 import java.util.ArrayList;
 import java.util.HashSet;
@@ -198,6 +199,21 @@ public class ProductImportService {
         ProductEntity existing = resolveExistingProduct(request, errors);
         boolean ambiguous = errors.stream().anyMatch(e -> "AMBIGUOUS".equals(e.code()));
         boolean isCreate = existing == null && !ambiguous;
+        boolean updatesChoicesProduct = existing != null && existing.getVariants() != null && !existing.getVariants().isEmpty();
+        if (updatesChoicesProduct) {
+            if (request.isRetailPricePresent() || request.isSalePricePresent()) {
+                warnings.add(new ApiErrorDetail("retailPrice", "CHOICE_PRODUCT_PRICE_IGNORED",
+                        "Bỏ qua giá cấp sản phẩm vì sản phẩm đã có lựa chọn."));
+                ProductImportRowMapper.ignoreProductPrices(request);
+            }
+            for (int i = 0; i < existing.getVariants().size(); i++) {
+                var choice = existing.getVariants().get(i);
+                if (!VariantPricing.isPositive(choice.getRetailPrice())) {
+                    warnings.add(new ApiErrorDetail("variants[" + i + "].retailPrice", "CHOICE_PRICE_MISSING",
+                            "Lựa chọn " + choice.getSku() + " chưa có giá niêm yết hợp lệ."));
+                }
+            }
+        }
 
         resolveCategoryAndBrand(request, isCreate, errors);
         resolveSlug(request, isCreate, batchSlugsLower, errors);
@@ -231,9 +247,14 @@ public class ProductImportService {
         }
 
         try {
-            Product saved = isCreate
-                    ? productMutationService.createProduct(request, adminId)
-                    : productMutationService.updateProduct(existing.getId(), request, adminId);
+            Product saved;
+            if (isCreate) {
+                saved = productMutationService.createProduct(request, adminId);
+            } else if (updatesChoicesProduct) {
+                saved = productMutationService.updateProductFromImport(existing.getId(), request, adminId);
+            } else {
+                saved = productMutationService.updateProduct(existing.getId(), request, adminId);
+            }
             String status = warnings.isEmpty() ? "OK" : "WARNING";
             return new ImportRowResult(row.rowNumber, row.rowKey, saved.id(), request.getName(),
                     isCreate ? "CREATE" : "UPDATE", status, List.of(), warnings);
@@ -742,8 +763,10 @@ public class ProductImportService {
         r.setBrandId(p.getBrand() != null ? p.getBrand().getSlug() : null);
         r.setGenders(ProductGenderSupport.fromFlags(p.isGenderMale(), p.isGenderFemale()));
         r.setCurrency(p.getCurrency());
-        r.setRetailPrice(p.getRetailPrice());
-        r.setSalePrice(p.getSalePrice());
+        if (p.getVariants() == null || p.getVariants().isEmpty()) {
+            r.setRetailPrice(p.getRetailPrice());
+            r.setSalePrice(p.getSalePrice());
+        }
         r.setPublishStatus(p.getPublishStatus());
         r.setAvailable(p.getAvailable());
         r.setHomepageBlock(p.getHomepageBlock());

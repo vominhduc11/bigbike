@@ -29,6 +29,7 @@ import {
   updateProduct,
 } from '../lib/adminApi'
 import { showConfirm } from '../lib/confirm'
+import { seedChoicePrices } from './product-detail/variantMatrixUtils'
 import { useUnsavedChanges } from '@/lib/useUnsavedChanges'
 import { useFormAutosave } from '@/lib/useFormAutosave'
 import { recordRecentItem } from '../lib/useRecentItems'
@@ -224,6 +225,8 @@ export function ProductDetailScreen({
   // Discount helper for salePrice
   const [showDiscountHelper, setShowDiscountHelper] = useState(false)
   const [discountPct, setDiscountPct] = useState('')
+  const [choicePrices, setChoicePrices] = useState({ retailPrice: '', salePrice: '' })
+  const [applyingChoicePrices, setApplyingChoicePrices] = useState(false)
 
   // Ưu điểm & Nhược điểm: 1 công tắc Nhập có cấu trúc/Dán mã HTML dùng chung cho cả 2 cột
   const [highlightsMode, setHighlightsMode] = useState('structured')
@@ -527,6 +530,108 @@ export function ProductDetailScreen({
       delete next[field]
       return next
     })
+  }
+
+  function updateChoices(next) {
+    if (form.variants.length > 0 && next.length === 0) setVariantsDeletedToEmpty(true)
+    if (next.length > 0) setVariantsDeletedToEmpty(false)
+    updateField('variants', seedChoicePrices(form.variants, next, form))
+    setValidationErrors((previous) =>
+      Object.fromEntries(
+        Object.entries(previous).filter(([path]) => !path.startsWith('variants.')),
+      ),
+    )
+  }
+
+  const choiceRetail = Number(choicePrices.retailPrice)
+  const choiceSale = Number(choicePrices.salePrice)
+  const validChoicePrices = choiceRetail > 0 && (!choiceSale || choiceSale < choiceRetail)
+
+  async function applyChoicePrices() {
+    if (isReadOnly || applyingChoicePrices || !validChoicePrices) return
+    const changed = form.variants.filter(
+      (choice) =>
+        Number(choice.retailPrice) !== choiceRetail || Number(choice.salePrice) !== choiceSale,
+    )
+    if (!changed.length) return
+
+    if (!changed.some((choice) => Number(choice.retailPrice) > 0 || Number(choice.salePrice) > 0)) {
+      updateChoices(form.variants.map((choice) => ({ ...choice, ...choicePrices })))
+      return
+    }
+    setApplyingChoicePrices(true)
+    try {
+      if (
+        await showConfirm(
+          t(
+            choiceSale
+              ? 'products.detail.choices.applyConfirm'
+              : 'products.detail.choices.applyClearConfirm',
+            { count: changed.length },
+          ),
+          t('products.detail.choices.applyTitle'),
+        )
+      ) {
+        updateChoices(form.variants.map((choice) => ({ ...choice, ...choicePrices })))
+      }
+    } finally {
+      setApplyingChoicePrices(false)
+    }
+  }
+
+  function discountHelper(retailPrice, applyDiscount) {
+    if (isReadOnly) return null
+    return (
+      <div>
+        <Button
+          variant="outline"
+          size="sm"
+          type="button"
+          onClick={() => setShowDiscountHelper((open) => !open)}
+          title={t('products.detail.discountButtonTitle')}
+        >
+          {t('products.detail.discountButton')}
+        </Button>
+        {showDiscountHelper && (
+          <div className="mt-2 flex flex-wrap items-center gap-2 bg-muted p-2">
+            <Input
+              type="number"
+              min="1"
+              max="99"
+              aria-label={t('products.detail.discountInputPlaceholder')}
+              placeholder={t('products.detail.discountInputPlaceholder')}
+              value={discountPct}
+              onChange={(event) => setDiscountPct(event.target.value)}
+              className="w-32"
+            />
+            <Button
+              size="sm"
+              type="button"
+              disabled={!Number(retailPrice)}
+              onClick={() => {
+                const base = Number(retailPrice)
+                const pct = Number(discountPct)
+                if (base > 0 && pct > 0 && pct < 100) {
+                  const sale = Math.round(base * (1 - pct / 100))
+                  if (sale > 0 && sale < base) applyDiscount(String(sale))
+                  setShowDiscountHelper(false)
+                  setDiscountPct('')
+                }
+              }}
+            >
+              {t('products.detail.apply')}
+            </Button>
+            <small className="text-xs text-muted-foreground">
+              {t(
+                Number(retailPrice)
+                  ? 'products.detail.discountFromBaseHint'
+                  : 'products.detail.discountNeedsBaseHint',
+              )}
+            </small>
+          </div>
+        )}
+      </div>
+    )
   }
 
   function setProductCategories(nextIds) {
@@ -1098,7 +1203,11 @@ export function ProductDetailScreen({
       label: t('products.detail.seoCheckOg', { defaultValue: 'Có ảnh để chia sẻ lên mạng xã hội' }),
     },
     {
-      ok: !!form.imageUrl?.trim() && Number(form.retailPrice) > 0,
+      ok:
+        !!form.imageUrl?.trim() &&
+        (hasVariants
+          ? form.variants.every((choice) => Number(choice.retailPrice) > 0)
+          : Number(form.retailPrice) > 0),
       label: t('products.detail.seoCheckSchema', {
         defaultValue: 'Thông tin sản phẩm có đủ ảnh và giá',
       }),
@@ -1850,7 +1959,11 @@ export function ProductDetailScreen({
 
                     {/* ── Card: Giá & trạng thái ── */}
                     <DetailSection
-                      title={t('products.detail.sectionPricing')}
+                      title={t(
+                        hasVariants
+                          ? 'products.detail.sectionStatus'
+                          : 'products.detail.sectionPricing',
+                      )}
                       required
                       badge={<RoleBadge role="manager" />}
                     >
@@ -1860,90 +1973,49 @@ export function ProductDetailScreen({
                         </Alert>
                       )}
                       <div className={cn('grid grid-cols-1 @xl:grid-cols-2 gap-x-4 gap-y-5')}>
-                        <Field
-                          label={t('products.detail.retailPrice')}
-                          required={!hasVariants}
-                          error={validationErrors.retailPrice}
-                        >
-                          <MoneyInput
-                            placeholder={t('products.detail.retailPricePlaceholder')}
-                            value={form.retailPrice}
-                            onValueChange={(value) => updateField('retailPrice', value)}
-                            onBlur={() => validateFieldOnBlur('retailPrice')}
-                            disabled={isReadOnly}
-                          />
-                        </Field>
-
-                        <Field
-                          label={t('products.detail.salePrice')}
-                          error={
-                            validationErrors.salePrice
-                              ? validationErrors.salePrice
-                              : form.salePrice &&
-                                  form.retailPrice &&
-                                  Number(form.salePrice) >= Number(form.retailPrice)
-                                ? t('products.detail.saleMustBeLower')
-                                : undefined
-                          }
-                        >
-                          <div className="flex gap-2">
-                            <MoneyInput
-                              placeholder={t('products.detail.salePricePlaceholder')}
-                              value={form.salePrice}
-                              onValueChange={(value) => updateField('salePrice', value)}
-                              zeroAsEmpty
-                              disabled={isReadOnly}
-                            />
-                            {!isReadOnly && (
-                              <Button
-                                variant="outline"
-                                size="sm"
-                                type="button"
-                                onClick={() => setShowDiscountHelper((p) => !p)}
-                                title={t('products.detail.discountButtonTitle')}
-                              >
-                                {t('products.detail.discountButton')}
-                              </Button>
-                            )}
-                          </div>
-                          {showDiscountHelper && !isReadOnly && (
-                            <div className="mt-2 flex flex-wrap items-center gap-2 p-2 bg-muted">
-                              <Input
-                                type="number"
-                                min="1"
-                                max="99"
-                                placeholder={t('products.detail.discountInputPlaceholder')}
-                                value={discountPct}
-                                onChange={(e) => setDiscountPct(e.target.value)}
-                                className="w-32"
+                        {!hasVariants && (
+                          <>
+                            <Field
+                              label={t('products.detail.retailPrice')}
+                              required={!hasVariants}
+                              error={validationErrors.retailPrice}
+                            >
+                              <MoneyInput
+                                placeholder={t('products.detail.retailPricePlaceholder')}
+                                value={form.retailPrice}
+                                onValueChange={(value) => updateField('retailPrice', value)}
+                                onBlur={() => validateFieldOnBlur('retailPrice')}
+                                disabled={isReadOnly}
                               />
-                              <Button
-                                size="sm"
-                                type="button"
-                                disabled={!Number(form.retailPrice)}
-                                onClick={() => {
-                                  const base = Number(form.retailPrice)
-                                  const pct = Number(discountPct)
-                                  if (base > 0 && pct > 0 && pct < 100) {
-                                    updateField(
-                                      'salePrice',
-                                      String(Math.round(base * (1 - pct / 100))),
-                                    )
-                                    setShowDiscountHelper(false)
-                                    setDiscountPct('')
-                                  }
-                                }}
-                              >
-                                {t('products.detail.apply')}
-                              </Button>
-                              <small className="text-xs text-muted-foreground">
-                                {Number(form.retailPrice)
-                                  ? t('products.detail.discountFromBaseHint')
-                                  : t('products.detail.discountNeedsBaseHint')}
-                              </small>
-                            </div>
-                          )}
-                        </Field>
+                            </Field>
+
+                            <Field
+                              label={t('products.detail.salePrice')}
+                              error={
+                                validationErrors.salePrice
+                                  ? validationErrors.salePrice
+                                  : form.salePrice &&
+                                      form.retailPrice &&
+                                      Number(form.salePrice) >= Number(form.retailPrice)
+                                    ? t('products.detail.saleMustBeLower')
+                                    : undefined
+                              }
+                            >
+                              <div className="flex gap-2">
+                                <MoneyInput
+                                  placeholder={t('products.detail.salePricePlaceholder')}
+                                  value={form.salePrice}
+                                  onValueChange={(value) => updateField('salePrice', value)}
+                                  zeroAsEmpty
+                                  disabled={isReadOnly}
+                                />
+                                {discountHelper(form.retailPrice, (value) =>
+                                  updateField('salePrice', value),
+                                )}
+                              </div>
+                            </Field>
+                          </>
+                        )}
 
                         {form.variants.length === 0 && (
                           // Sản phẩm KHÔNG biến thể: công tắc Còn/Hết mức sản phẩm (admin tự quyết).
@@ -2012,19 +2084,57 @@ export function ProductDetailScreen({
                         </div>
                       }
                     >
+                      {hasVariants && !isReadOnly && (
+                        <details className="mb-4 rounded-[var(--admin-radius-card)] border border-border p-4">
+                          <summary className="cursor-pointer font-medium">
+                            {t('products.detail.choices.applyTitle')}
+                          </summary>
+                          <div className="mt-4 flex flex-wrap items-end gap-4">
+                            <Field label={t('products.detail.retailPrice')} required>
+                              <MoneyInput
+                                aria-label={t('products.detail.retailPrice')}
+                                value={choicePrices.retailPrice}
+                                onValueChange={(retailPrice) =>
+                                  setChoicePrices((current) => ({ ...current, retailPrice }))
+                                }
+                              />
+                            </Field>
+                            <Field
+                              label={t('products.detail.salePrice')}
+                              error={
+                                choiceSale > 0 && !validChoicePrices
+                                  ? t('products.detail.variant.errSalePriceHigh')
+                                  : undefined
+                              }
+                            >
+                              <MoneyInput
+                                aria-label={t('products.detail.salePrice')}
+                                value={choicePrices.salePrice}
+                                zeroAsEmpty
+                                onValueChange={(salePrice) =>
+                                  setChoicePrices((current) => ({ ...current, salePrice }))
+                                }
+                              />
+                            </Field>
+                            {discountHelper(choicePrices.retailPrice, (salePrice) =>
+                              setChoicePrices((current) => ({ ...current, salePrice })),
+                            )}
+                            <Button
+                              type="button"
+                              disabled={!validChoicePrices || applyingChoicePrices}
+                              onClick={applyChoicePrices}
+                            >
+                              {t('products.detail.apply')}
+                            </Button>
+                          </div>
+                        </details>
+                      )}
                       <VariantsEditor
                         items={form.variants}
-                        onChange={(next) => {
-                          if (form.variants.length > 0 && next.length === 0)
-                            setVariantsDeletedToEmpty(true)
-                          if (next.length > 0) setVariantsDeletedToEmpty(false)
-                          updateField('variants', next)
-                        }}
+                        onChange={updateChoices}
                         disabled={isReadOnly}
                         validationErrors={validationErrors}
                         productSku={form.sku}
-                        commonRetailPrice={form.retailPrice}
-                        commonSalePrice={form.salePrice}
                         contentLang={contentLang}
                         sizeScaleId={form.sizeScaleId}
                         sizeScales={sizeScales}

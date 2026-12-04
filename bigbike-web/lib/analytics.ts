@@ -1,7 +1,7 @@
 import { translatePath } from "@/lib/utils/routes";
 import type { Cart, CartItem, OrderDetail, OrderLineItem } from "@/lib/contracts/commerce";
 import type { Product, ProductVariant } from "@/lib/contracts/public";
-import { derivePricing } from "@/lib/pricing";
+import { deriveDisplayPricing, derivePricing } from "@/lib/pricing";
 import { publicEnv } from "@/lib/public-env";
 import { REVIEW_LINK_WAIT_MS } from "@/lib/review-link";
 
@@ -280,12 +280,12 @@ function withProductContext(params: Record<string, unknown>): Record<string, unk
 export function getAnalyticsVariant(product: Product): ProductVariant | undefined {
   const variants = product.variants ?? [];
   const available = variants.filter((variant) => variant.isAvailable);
-  const { current } = derivePricing(product.price);
+  const { current } = deriveDisplayPricing(product.price);
   return (
     available.find(
-      (variant) => derivePricing(variant.price ?? product.price).current === current,
+      (variant) => deriveDisplayPricing(variant.price, "choice").current === current,
     ) ??
-    variants.find((variant) => derivePricing(variant.price ?? product.price).current === current) ??
+    variants.find((variant) => deriveDisplayPricing(variant.price, "choice").current === current) ??
     available[0] ??
     variants[0]
   );
@@ -343,7 +343,9 @@ export function toGa4ItemFromProduct(
   options?: { index?: number; list?: Ga4List; variant?: ProductVariant },
 ): Ga4Item {
   const variant = options?.variant ?? getAnalyticsVariant(product);
-  const { current } = derivePricing(variant?.price ?? product.price);
+  const current = options?.variant
+    ? derivePricing(options.variant.price).current
+    : deriveDisplayPricing(product.price).current;
   return toGa4Item({
     id: variant ? variant.sku?.trim() || variant.id : product.sku?.trim() || product.slug,
     name: product.name,
@@ -352,7 +354,7 @@ export function toGa4ItemFromProduct(
     variant: variant?.name,
     list: options?.list,
     index: options?.index,
-    price: current,
+    price: current ?? 0,
     quantity: 1,
   });
 }
@@ -454,7 +456,10 @@ export function trackBeginCheckout(cart: Cart): void {
     value: cartMerchandiseValue(cart),
     items,
   });
-  sendMetaEvent("InitiateCheckout", metaCommercePayload(items, toVndAmount(cart.totals.totalAmount)));
+  sendMetaEvent(
+    "InitiateCheckout",
+    metaCommercePayload(items, toVndAmount(cart.totals.totalAmount)),
+  );
 }
 
 export function trackAddShippingInfo(cart: Cart): void {
@@ -486,7 +491,10 @@ export function trackPurchase(order: OrderDetail): void {
   const items = toGa4ItemsFromOrder(order.lineItems);
   const merchandiseValue = Math.max(
     0,
-    order.totalAmount - (order.shippingAmount ?? 0) - (order.taxAmount ?? 0) - (order.feeAmount ?? 0),
+    order.totalAmount -
+      (order.shippingAmount ?? 0) -
+      (order.taxAmount ?? 0) -
+      (order.feeAmount ?? 0),
   );
   sendEvent("purchase", {
     transaction_id: order.orderNumber,

@@ -171,6 +171,15 @@ public class ProductMutationService {
 
     @Transactional
     public Product updateProduct(String productId, UpsertProductRequest request, UUID adminId) {
+        return updateProduct(productId, request, adminId, false);
+    }
+
+    @Transactional
+    public Product updateProductFromImport(String productId, UpsertProductRequest request, UUID adminId) {
+        return updateProduct(productId, request, adminId, true);
+    }
+
+    private Product updateProduct(String productId, UpsertProductRequest request, UUID adminId, boolean importing) {
         requireJpaPersistenceEnabled();
 
         ProductEntity entity = productJpaRepository.findById(productId)
@@ -200,7 +209,8 @@ public class ProductMutationService {
 
         List<ApiErrorDetail> readinessErrors = new ArrayList<>();
         AdminMutationValidators.validateProductFieldsRequired(
-                entity, nextPublishStatus == PublishStatus.PUBLISHED, readinessErrors);
+                entity, nextPublishStatus == PublishStatus.PUBLISHED,
+                !importing || request.getVariants() != null, readinessErrors);
         AdminMutationValidators.throwIfPublishErrors(readinessErrors);
 
         productJpaRepository.save(entity);
@@ -467,10 +477,13 @@ public class ProductMutationService {
         if (create || request.isCategoryIdsPresent() || request.isCategoryIdPresent()) {
             entity.setCategories(new ArrayList<>(categories));
         }
-        if (create || request.isRetailPricePresent()) {
-            entity.setRetailPrice(request.getRetailPrice() == null ? BigDecimal.ZERO : request.getRetailPrice());
+        boolean hadChoices = entity.getVariants() != null && !entity.getVariants().isEmpty();
+        boolean hasChoices = request.getVariants() == null ? hadChoices : !request.getVariants().isEmpty();
+        if (create || (!hasChoices && (hadChoices || request.isRetailPricePresent()))) {
+            BigDecimal retail = hasChoices ? null : request.getRetailPrice();
+            entity.setRetailPrice(retail == null ? BigDecimal.ZERO : retail);
         }
-        if (create || request.isSalePricePresent()) {
+        if (!hasChoices && (create || hadChoices || request.isSalePricePresent())) {
             entity.setSalePrice(request.getSalePrice());
         }
         entity.setCurrency("VND");

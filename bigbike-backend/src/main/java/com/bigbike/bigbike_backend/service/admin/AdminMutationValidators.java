@@ -11,6 +11,7 @@ import com.bigbike.bigbike_backend.persistence.entity.catalog.ProductVariantEnti
 import com.bigbike.bigbike_backend.service.security.HomeVideoUrlPolicy;
 import java.net.URI;
 import java.net.URISyntaxException;
+import com.bigbike.bigbike_backend.service.pricing.VariantPricing;
 import java.math.BigDecimal;
 import java.util.Locale;
 import java.util.HashSet;
@@ -556,6 +557,11 @@ final class AdminMutationValidators {
      * (requireImages = true, via {@link #validatePublishReadiness}).
      */
     static void validateProductFieldsRequired(ProductEntity entity, boolean requireImages, List<ApiErrorDetail> errors) {
+        validateProductFieldsRequired(entity, requireImages, true, errors);
+    }
+
+    static void validateProductFieldsRequired(
+            ProductEntity entity, boolean requireImages, boolean checkChoicePrices, List<ApiErrorDetail> errors) {
         if (trimToNull(entity.getName()) == null) {
             errors.add(new ApiErrorDetail("name", REQUIRED, "Product name is required."));
         }
@@ -586,17 +592,23 @@ final class AdminMutationValidators {
         }
 
         if (hasVariants) {
-            // Owner decision 2026-07-07 (PRODUCT_RULE_013): the product's own retailPrice, when
-            // valid, is the shared/default price a variant without its own retailPrice falls back to
-            // (VariantPricing.regularPrice/salePrice) — so per-variant retailPrice is only required
-            // when the product has no such shared price to fall back to.
-            boolean hasSharedPrice = entity.getRetailPrice() != null && entity.getRetailPrice().compareTo(BigDecimal.ZERO) > 0;
-            validateVariantFieldsRequired(entity.getVariants(), requireImages, hasSharedPrice, errors);
+            validateVariantFieldsRequired(entity.getVariants(), requireImages, checkChoicePrices, errors);
+        }
+    }
+
+    static void validateChoicePrice(BigDecimal retail, BigDecimal sale, String prefix, boolean preview,
+            List<ApiErrorDetail> errors) {
+        if (!VariantPricing.isPositive(retail) && !preview) {
+            errors.add(new ApiErrorDetail(prefix + "retailPrice", REQUIRED, "Variant retail price must be greater than 0."));
+        }
+        if (sale != null && VariantPricing.validSale(retail, sale) == null && !preview) {
+            errors.add(new ApiErrorDetail(prefix + "salePrice", "INVALID_VALUE",
+                    "Variant sale price must be positive and lower than its retail price."));
         }
     }
 
     private static void validateVariantFieldsRequired(
-            List<ProductVariantEntity> variants, boolean requireImages, boolean hasSharedPrice,
+            List<ProductVariantEntity> variants, boolean requireImages, boolean checkChoicePrices,
             List<ApiErrorDetail> errors) {
         for (int i = 0; i < variants.size(); i++) {
             ProductVariantEntity variant = variants.get(i);
@@ -604,16 +616,8 @@ final class AdminMutationValidators {
             if (trimToNull(variant.getSku()) == null) {
                 errors.add(new ApiErrorDetail(prefix + "sku", REQUIRED, "Variant SKU is required."));
             }
-            boolean hasOwnRetailPrice = variant.getRetailPrice() != null && variant.getRetailPrice().compareTo(BigDecimal.ZERO) > 0;
-            if (!hasOwnRetailPrice && !hasSharedPrice) {
-                errors.add(new ApiErrorDetail(prefix + "retailPrice", REQUIRED, "Variant retail price must be greater than 0."));
-            }
-            // A variant with no retailPrice of its own is not "self-priced" (VariantPricing.
-            // hasOwnPrice) — it always falls back to the product's whole price pair, so a salePrice
-            // submitted alone would be silently ignored rather than applied.
-            if (!hasOwnRetailPrice && variant.getSalePrice() != null) {
-                errors.add(new ApiErrorDetail(prefix + "salePrice", "INVALID_VALUE",
-                        "salePrice cannot be set on a variant that has no retailPrice of its own."));
+            if (checkChoicePrices) {
+                validateChoicePrice(variant.getRetailPrice(), variant.getSalePrice(), prefix, false, errors);
             }
             // Ảnh đại diện màu chỉ bắt buộc cho biến thể CÓ thuộc tính màu (PRODUCT_RULE_005,
             // sửa 2026-07-11). Biến thể không màu (vd chỉ có Size) không có ô ảnh trên form và

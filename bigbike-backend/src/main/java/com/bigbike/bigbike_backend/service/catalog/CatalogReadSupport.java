@@ -10,7 +10,9 @@ import com.bigbike.bigbike_backend.domain.catalog.SeoMeta;
 import com.bigbike.bigbike_backend.service.search.StorefrontSearchRules;
 import com.bigbike.bigbike_backend.service.common.SortDirection;
 import com.bigbike.bigbike_backend.service.common.SortSpec;
+import com.bigbike.bigbike_backend.service.pricing.VariantPricing;
 import java.math.BigDecimal;
+import java.math.RoundingMode;
 import java.text.Collator;
 import java.text.Normalizer;
 import java.util.ArrayList;
@@ -89,7 +91,7 @@ public final class CatalogReadSupport {
                 p.image(),
                 List.of(),                  // gallery — detail only
                 List.of(),                  // videos — detail only
-                p.price(),
+                VariantPricing.productPrice(p),
                 p.variants() == null
                         ? List.of()
                         : p.variants().stream().map(CatalogReadSupport::toVariantStub).toList(),
@@ -324,17 +326,18 @@ public final class CatalogReadSupport {
     }
 
     static CatalogFacets.PriceRange buildPriceRange(List<Product> products) {
-        List<Long> prices = (products == null ? List.<Product>of() : products).stream()
-                .map(CatalogReadSupport::effectivePrice)
-                .filter(Objects::nonNull)
-                .filter(price -> price.signum() > 0)
-                .map(BigDecimal::longValue)
+        List<List<BigDecimal>> productPrices = (products == null ? List.<Product>of() : products).stream()
+                .map(product -> VariantPricing.sellingPrices(product).stream()
+                        .filter(VariantPricing::isPositive).toList())
+                .filter(prices -> !prices.isEmpty())
                 .toList();
-        if (prices.isEmpty()) return null;
+        if (productPrices.isEmpty()) return null;
 
-        long min = prices.stream().mapToLong(Long::longValue).min().orElse(0L);
-        long max = prices.stream().mapToLong(Long::longValue).max().orElse(0L);
-        if (min == max) return null;
+        BigDecimal minimum = productPrices.stream().flatMap(List::stream).min(Comparator.naturalOrder()).orElseThrow();
+        BigDecimal maximum = productPrices.stream().flatMap(List::stream).max(Comparator.naturalOrder()).orElseThrow();
+        if (minimum.compareTo(maximum) == 0) return null;
+        long min = minimum.setScale(0, RoundingMode.FLOOR).longValueExact();
+        long max = maximum.setScale(0, RoundingMode.CEILING).longValueExact();
 
         long span = max - min;
         int bucketCount = Math.min(MAX_PRICE_HISTOGRAM_BUCKETS,
@@ -345,8 +348,11 @@ public final class CatalogReadSupport {
             long bucketMax = index == bucketCount - 1
                     ? max
                     : min + (span * (index + 1)) / bucketCount - 1;
-            long count = prices.stream()
-                    .filter(price -> price >= bucketMin && price <= bucketMax)
+            BigDecimal lower = BigDecimal.valueOf(bucketMin);
+            BigDecimal upperExclusive = BigDecimal.valueOf(bucketMax + 1);
+            long count = productPrices.stream()
+                    .filter(prices -> prices.stream().anyMatch(price ->
+                            price.compareTo(lower) >= 0 && price.compareTo(upperExclusive) < 0))
                     .count();
             buckets.add(new CatalogFacets.PriceHistogramBucket(bucketMin, bucketMax, count));
         }
@@ -418,44 +424,11 @@ public final class CatalogReadSupport {
     }
 
     static boolean matchesPrice(Product product, Long minPrice, Long maxPrice) {
-        if (minPrice == null && maxPrice == null) {
-            return true;
-        }
-
-        BigDecimal price = effectivePrice(product);
-        if (price == null) {
-            return false;
-        }
-
-        if (minPrice != null && price.compareTo(BigDecimal.valueOf(minPrice)) < 0) {
-            return false;
-        }
-        if (maxPrice != null && price.compareTo(BigDecimal.valueOf(maxPrice)) > 0) {
-            return false;
-        }
-        return true;
+        return VariantPricing.matchesPrice(product, minPrice, maxPrice);
     }
 
     static boolean matchesFlag(Boolean actual, Boolean expected) {
         return expected == null || Boolean.TRUE.equals(actual) == expected;
-    }
-
-    /**
-     * Price filtering and sorting use the parent product's displayed price only.
-     * A sale price is effective only when it is positive and strictly below retail.
-     * Variant prices are intentionally ignored so list-page filters stay consistent
-     * with the price the storefront displays.
-     */
-    static BigDecimal effectivePrice(Product product) {
-        if (product == null || product.price() == null) {
-            return null;
-        }
-        BigDecimal retail = product.price().retailPrice();
-        BigDecimal sale = product.price().salePrice();
-        if (retail == null) return null;
-        return sale != null && sale.signum() > 0 && sale.compareTo(retail) < 0
-                ? sale
-                : retail;
     }
 
     static boolean isColorOption(String name) {
@@ -510,7 +483,7 @@ public final class CatalogReadSupport {
                 .replaceFirst("-\\d+$", "");
     }
 
-    static Comparator<Product> productComparator(SortSpec sortSpec) {
+    public static Comparator<Product> productComparator(SortSpec sortSpec) {
         // homepageOrder pins manually-ordered products to the top; unpinned (null) fall to the
         // bottom and are tie-broken by newest-first so recently-added stock surfaces above
         // long-tail unpinned items. Direction (asc/desc) only flips the pinned section.
@@ -528,12 +501,14 @@ public final class CatalogReadSupport {
             return pinned.thenComparing(Product::createdAt, Comparator.reverseOrder());
         }
 
+        if ("price".equals(sortSpec.field())) {
+            boolean descending = sortSpec.direction() == SortDirection.DESC;
+            Comparator<BigDecimal> priceOrder = descending ? Comparator.reverseOrder() : Comparator.naturalOrder();
+            return Comparator.comparing((Product product) -> VariantPricing.sortPrice(product, descending),
+                    Comparator.nullsLast(priceOrder)).thenComparing(Product::id);
+        }
         Comparator<Product> comparator = switch (sortSpec.field()) {
             case "name" -> Comparator.comparing(Product::name, VI_NAME_COLLATOR::compare);
-            case "price" -> Comparator.comparing(
-                    CatalogReadSupport::effectivePrice,
-                    Comparator.nullsLast(Comparator.naturalOrder())
-            );
             case "createdAt" -> Comparator.comparing(Product::createdAt);
             default -> throw new IllegalStateException("Unsupported sort field.");
         };

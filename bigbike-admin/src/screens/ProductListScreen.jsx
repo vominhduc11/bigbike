@@ -46,7 +46,12 @@ import {
   softDeleteProduct,
   permanentDeleteProduct,
 } from '../lib/adminApi'
-import { formatCurrencyVnd, formatDateTime, formatText } from '../lib/formatters'
+import {
+  formatChoicePriceRange,
+  formatCurrencyVnd,
+  formatDateTime,
+  formatText,
+} from '../lib/formatters'
 import { useAdminList } from '../lib/useAdminList'
 import { useColumnVisibility } from '../lib/useColumnVisibility'
 import { useContentLang } from '../lib/contentLang'
@@ -81,6 +86,28 @@ const CATEGORY_FILTER_INDENT_CLASSES = [
   'ps-24',
   'ps-28',
 ]
+
+function ProductPriceLabel({ price, compact = false }) {
+  const summary = price?.variantPriceSummary
+  const current = summary
+    ? formatChoicePriceRange(summary.minPrice, summary.maxPrice)
+    : formatCurrencyVnd(price?.salePrice || price?.retailPrice)
+  const original = summary
+    ? summary.strikeThroughPrice
+    : price?.salePrice > 0
+      ? price.retailPrice
+      : null
+  return (
+    <span>
+      {current}
+      {original != null && (
+        <span className={compact ? 'ms-2 line-through' : 'bb-cell-sub block line-through'}>
+          {formatCurrencyVnd(original)}
+        </span>
+      )}
+    </span>
+  )
+}
 
 export function ProductListScreen({ navigate, canUpdate, canReadCatalog, adminUserId }) {
   const { t } = useTranslation()
@@ -624,23 +651,11 @@ export function ProductListScreen({ navigate, canUpdate, canReadCatalog, adminUs
       sortable: true,
       headerClassName: 'whitespace-nowrap',
       cellClassName: 'whitespace-nowrap',
-      render: (product) => {
-        const sale = product.price?.salePrice
-        return (
-          <div className="whitespace-nowrap font-bold">
-            {sale > 0 ? (
-              <>
-                {formatCurrencyVnd(sale)}
-                <div className="bb-cell-sub line-through">
-                  {formatCurrencyVnd(product.price.retailPrice)}
-                </div>
-              </>
-            ) : (
-              formatCurrencyVnd(product.price?.retailPrice)
-            )}
-          </div>
-        )
-      },
+      render: (product) => (
+        <div className="whitespace-nowrap font-bold">
+          <ProductPriceLabel price={product.price} />
+        </div>
+      ),
     },
     {
       key: 'stock',
@@ -790,7 +805,6 @@ export function ProductListScreen({ navigate, canUpdate, canReadCatalog, adminUs
     const isPublished = product.publishStatus === 'PUBLISHED'
     const block = product.homepageBlock
     const detailPath = `/admin/products/${product.id}`
-    const sale = product.price?.salePrice
     const catName = categoryLabel(product, t('products.uncategorized'))
     const detailActionLabel = canUpdate ? t('common.edit') : t('common.view')
     return {
@@ -817,17 +831,7 @@ export function ProductListScreen({ navigate, canUpdate, canReadCatalog, adminUs
       meta: [
         {
           label: t('products.colPrice'),
-          value:
-            sale > 0 ? (
-              <span>
-                {formatCurrencyVnd(sale)}
-                <span className="ms-2 line-through">
-                  {formatCurrencyVnd(product.price.retailPrice)}
-                </span>
-              </span>
-            ) : (
-              formatCurrencyVnd(product.price?.retailPrice)
-            ),
+          value: <ProductPriceLabel price={product.price} compact />,
           tone: 'strong',
         },
         { label: t('products.colStock'), value: <StockCell state={product.stockState} /> },

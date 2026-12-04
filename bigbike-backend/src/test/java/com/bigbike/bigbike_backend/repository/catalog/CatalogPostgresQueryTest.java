@@ -9,9 +9,12 @@ import com.bigbike.bigbike_backend.domain.catalog.PublishStatus;
 import com.bigbike.bigbike_backend.persistence.entity.catalog.BrandEntity;
 import com.bigbike.bigbike_backend.persistence.entity.catalog.CategoryEntity;
 import com.bigbike.bigbike_backend.persistence.entity.catalog.ProductEntity;
+import com.bigbike.bigbike_backend.persistence.entity.catalog.ProductVariantEntity;
 import com.bigbike.bigbike_backend.persistence.repository.catalog.BrandJpaRepository;
 import com.bigbike.bigbike_backend.persistence.repository.catalog.CategoryJpaRepository;
 import com.bigbike.bigbike_backend.persistence.repository.catalog.ProductJpaRepository;
+import com.bigbike.bigbike_backend.service.catalog.CatalogReadSupport;
+import com.bigbike.bigbike_backend.service.pricing.VariantPricing;
 import com.bigbike.bigbike_backend.service.common.SortDirection;
 import com.bigbike.bigbike_backend.service.common.SortSpec;
 import java.math.BigDecimal;
@@ -44,6 +47,7 @@ class CatalogPostgresQueryTest {
     @Autowired CategoryJpaRepository categoryRepository;
     @Autowired BrandJpaRepository brandRepository;
     @Autowired ProductJpaRepository productRepository;
+    @Autowired PublishedProductListingCache listingCache;
 
     @Test
     void categoryQueriesAllowNameSortingWithoutDistinctOrderFailure() {
@@ -207,6 +211,62 @@ class CatalogPostgresQueryTest {
                 "LOT-REAL-123", "PUBLISHED", null, null, null, null, "vi"))
                 .extracting(Product::id)
                 .contains(skuMatch.getId());
+    }
+
+    @Test
+    void choicePriceQueriesMatchTheInMemoryFilterAndOrdering() {
+        String tag = "pricefixture" + UUID.randomUUID().toString().substring(0, 8);
+        ProductEntity range = product(tag + "-a", tag + " range", tag + "-a", tag + "-a", null);
+        range.setVariants(List.of(
+                choice(range, "a1", 150_000, true),
+                choice(range, "a2", 250_000, true),
+                choice(range, "a3", 350_000, false)));
+        ProductEntity soldOut = product(tag + "-b", tag + " sold out", tag + "-b", tag + "-b", null);
+        soldOut.setVariants(List.of(choice(soldOut, "b1", 150_000, false), choice(soldOut, "b2", 350_000, false)));
+        ProductEntity unpriced = product(tag + "-c", tag + " unpriced", tag + "-c", tag + "-c", null);
+        unpriced.setVariants(List.of(choice(unpriced, "c1", null, true), choice(unpriced, "c2", 170_000, false)));
+        Instant now = Instant.now();
+        for (ProductEntity product : List.of(range, soldOut, unpriced)) {
+            product.setCreatedAt(now);
+            product.setUpdatedAt(now);
+        }
+        productRepository.saveAllAndFlush(List.of(range, soldOut, unpriced));
+
+        // Admin writes clear this cache after commit; the rolled-back fixtures must do it by hand,
+        // before reading and again so other tests never see them.
+        listingCache.invalidate();
+        List<Product> projected = catalogReadRepository.findAllPublishedProductsForListing("vi").stream()
+                .filter(product -> product.id().startsWith(tag)).toList();
+        listingCache.invalidate();
+        assertThat(projected).hasSize(3);
+        for (SortDirection direction : List.of(SortDirection.ASC, SortDirection.DESC)) {
+            SortSpec sort = new SortSpec("price", direction);
+            for (List<Long> bounds : List.of(List.of(150_000L, 350_000L), List.of(160_000L, 240_000L),
+                    List.of(349_999L, 350_000L))) {
+                Long min = bounds.get(0);
+                Long max = bounds.get(1);
+                List<String> expected = projected.stream()
+                        .filter(product -> VariantPricing.matchesPrice(product, min, max))
+                        .sorted(CatalogReadSupport.productComparator(sort)).map(Product::id).toList();
+                var actual = catalogReadRepository.findPublishedProductsPaged(
+                        null, null, tag, List.of(), null, min, max, null, sort, 1, 100, "vi");
+                assertThat(actual.items()).extracting(Product::id).containsExactlyElementsOf(expected);
+                assertThat(actual.totalItems()).isEqualTo(expected.size());
+            }
+        }
+    }
+
+    private static ProductVariantEntity choice(ProductEntity product, String suffix, Integer retail, boolean available) {
+        var choice = new ProductVariantEntity();
+        choice.setId(product.getId() + suffix);
+        choice.setProduct(product);
+        choice.setName(suffix);
+        choice.setSku(product.getSku() + suffix);
+        choice.setCurrency("VND");
+        choice.setRetailPrice(retail == null ? null : BigDecimal.valueOf(retail));
+        choice.setAvailable(available);
+        choice.setStockState(available ? ProductStockState.IN_STOCK : ProductStockState.OUT_OF_STOCK);
+        return choice;
     }
 
     private static ProductEntity product(

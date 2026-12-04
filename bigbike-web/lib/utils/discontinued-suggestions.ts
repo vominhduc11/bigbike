@@ -1,3 +1,4 @@
+import { deriveDisplayPricing } from "@/lib/pricing";
 import type { Product } from "@/lib/contracts/public";
 
 export type DiscontinuedSuggestionSource = {
@@ -31,7 +32,10 @@ function includesTerm(text: string, term: string): boolean {
 /** The prompt's product-kind fallback is intentionally name-based; it adds no data field. */
 export function inferProductKind(name: string | null | undefined): string | null {
   const normalized = normalize(name);
-  return KIND_TERMS.find(({ terms }) => terms.some((term) => includesTerm(normalized, term)))?.kind ?? null;
+  return (
+    KIND_TERMS.find(({ terms }) => terms.some((term) => includesTerm(normalized, term)))?.kind ??
+    null
+  );
 }
 
 function sameBrand(candidate: Product, source: DiscontinuedSuggestionSource): boolean {
@@ -40,14 +44,14 @@ function sameBrand(candidate: Product, source: DiscontinuedSuggestionSource): bo
 }
 
 function hasUsablePrice(product: Product): boolean {
-  const retailPrice = product.price?.retailPrice ?? 0;
-  const salePrice = product.price?.salePrice;
-  return retailPrice > 0 && (salePrice == null || (salePrice > 0 && salePrice < retailPrice));
+  return (deriveDisplayPricing(product.price).current ?? 0) > 0;
 }
 
 function withGalleryImage(product: Product): Product {
   if (product.image?.url?.trim()) return product;
-  const galleryImage = product.gallery?.find((media) => media.mediaType !== "video" && media.image?.url?.trim())?.image;
+  const galleryImage = product.gallery?.find(
+    (media) => media.mediaType !== "video" && media.image?.url?.trim(),
+  )?.image;
   return galleryImage ? { ...product, image: galleryImage } : product;
 }
 
@@ -70,7 +74,12 @@ export function selectDiscontinuedSuggestions(
   return candidates
     .map(withGalleryImage)
     .filter((product) => {
-      if (seen.has(product.id) || product.discontinued || !hasUsablePrice(product) || !hasUsableImage(product)) {
+      if (
+        seen.has(product.id) ||
+        product.discontinued ||
+        !hasUsablePrice(product) ||
+        !hasUsableImage(product)
+      ) {
         return false;
       }
       seen.add(product.id);
@@ -85,4 +94,3 @@ export function selectDiscontinuedSuggestions(
     .slice(0, Math.max(0, limit))
     .map(({ product }) => product);
 }
-
