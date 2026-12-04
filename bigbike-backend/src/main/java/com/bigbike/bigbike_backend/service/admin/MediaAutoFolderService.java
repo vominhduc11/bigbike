@@ -1,9 +1,9 @@
 package com.bigbike.bigbike_backend.service.admin;
 
-import com.bigbike.bigbike_backend.persistence.entity.media.MediaEntity;
 import com.bigbike.bigbike_backend.persistence.entity.media.MediaFolderEntity;
 import com.bigbike.bigbike_backend.persistence.repository.media.MediaFolderJpaRepository;
 import com.bigbike.bigbike_backend.persistence.repository.media.MediaJpaRepository;
+import com.bigbike.bigbike_backend.persistence.repository.media.MediaJpaRepository.UnplacedMedia;
 import jakarta.persistence.EntityManager;
 import java.text.Normalizer;
 import java.time.Instant;
@@ -33,6 +33,8 @@ import org.springframework.transaction.annotation.Transactional;
  *
  * <p>Mutation services call one method after their successful save. The lookup is intentionally
  * based on persisted IDs/URLs and the update only touches {@code folder_id} and {@code updated_at}.
+ * It runs while the admin waits for the save, so every source row is matched in one pass over the
+ * media that still has no folder; the cost must not grow with the number of variants or images.
  */
 @Service
 @RequiredArgsConstructor
@@ -60,10 +62,11 @@ public class MediaAutoFolderService {
                 productId);
         String brandKey = knownBrand(value(brand, "name"), value(brand, "slug"));
         String target = "products:" + (brandKey == null ? "unknown" : brandKey);
-        assignRows(List.of(product), target);
-        assignRows(rows("SELECT * FROM product_variants WHERE product_id = ?", productId), target);
-        assignRows(rows("SELECT pvg.* FROM product_variant_gallery_images pvg"
-                + " JOIN product_variants pv ON pv.id = pvg.variant_id WHERE pv.product_id = ?", productId), target);
+        List<Map<String, Object>> sources = new ArrayList<>(List.of(product));
+        sources.addAll(rows("SELECT * FROM product_variants WHERE product_id = ?", productId));
+        sources.addAll(rows("SELECT pvg.* FROM product_variant_gallery_images pvg"
+                + " JOIN product_variants pv ON pv.id = pvg.variant_id WHERE pv.product_id = ?", productId));
+        assignRows(sources, target);
     }
 
     @Transactional
@@ -123,7 +126,7 @@ public class MediaAutoFolderService {
     }
 
     private void assignRows(List<Map<String, Object>> rows, String systemKey) {
-        for (Map<String, Object> row : rows) assignBlob(rowBlob(row), systemKey);
+        assignBlob(rows.stream().map(MediaAutoFolderService::rowBlob).collect(Collectors.joining("\n")), systemKey);
     }
 
     private void assignBlob(String blob, String systemKey) {
@@ -133,14 +136,12 @@ public class MediaAutoFolderService {
             log.warn("Media auto-placement skipped because system folder '{}' is missing", systemKey);
             return;
         }
-        UUID folderId = folder.get().getId();
-        for (MediaEntity media : mediaRepo.findAll()) {
-            if ("DELETED".equalsIgnoreCase(media.getStatus()) || media.getFolderId() != null) continue;
-            if (!matches(blob, media)) continue;
-            media.setFolderId(folderId);
-            media.setUpdatedAt(Instant.now());
-            mediaRepo.save(media);
-        }
+        String lowerBlob = blob.toLowerCase(Locale.ROOT);
+        List<UUID> attached = mediaRepo.findUnplaced().stream()
+                .filter(media -> matches(blob, lowerBlob, media))
+                .map(UnplacedMedia::getId)
+                .toList();
+        if (!attached.isEmpty()) mediaRepo.placeIfUnplaced(attached, folder.get().getId(), Instant.now());
     }
 
     private void flushPendingEntityChanges() {
@@ -162,11 +163,10 @@ public class MediaAutoFolderService {
         return values.isEmpty() ? Map.of() : values.get(0);
     }
 
-    private static boolean matches(String blob, MediaEntity media) {
-        if (media.getId() != null && blob.contains(media.getId().toString())) return true;
-        String lower = blob.toLowerCase(Locale.ROOT);
-        return (media.getFilePath() != null && lower.contains(media.getFilePath().toLowerCase(Locale.ROOT)))
-                || (media.getPublicUrl() != null && lower.contains(media.getPublicUrl().toLowerCase(Locale.ROOT)));
+    private static boolean matches(String blob, String lowerBlob, UnplacedMedia media) {
+        return blob.contains(media.getId().toString())
+                || (media.getFilePath() != null && lowerBlob.contains(media.getFilePath().toLowerCase(Locale.ROOT)))
+                || (media.getPublicUrl() != null && lowerBlob.contains(media.getPublicUrl().toLowerCase(Locale.ROOT)));
     }
 
     private static String knownBrand(String name, String slug) {
