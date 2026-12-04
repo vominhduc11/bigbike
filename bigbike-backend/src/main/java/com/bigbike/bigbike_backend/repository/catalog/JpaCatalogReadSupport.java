@@ -273,6 +273,15 @@ final class JpaCatalogReadSupport {
         return new ImageAsset(id, url, alt, width, height, mimeType);
     }
 
+    /** SEO_RULE_019: product picture ALT is stored in Vietnamese only; null lets English pages use the product name. */
+    static ImageAsset localizePictureAlt(ImageAsset picture, String locale) {
+        if (picture == null || !LOCALE_EN.equals(locale)) {
+            return picture;
+        }
+        return new ImageAsset(
+                picture.id(), picture.url(), null, picture.width(), picture.height(), picture.mimeType());
+    }
+
     /**
      * V371: {@code noIndex} không còn hardcode {@code false}. Giá trị truyền vào phải là kết quả
      * đã resolve theo locale qua {@link com.bigbike.bigbike_backend.domain.catalog.SeoIndexPolicy}

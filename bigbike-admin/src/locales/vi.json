@@ -2198,6 +2198,8 @@
       "body": "Nội dung *",
       "coverImageUrl": "Địa chỉ ảnh bìa",
       "coverImageUrlHint": "Ảnh nằm ngang, ví dụ 1200×630px.",
+      "coverImageUrlEn": "Ảnh bìa trang tiếng Anh",
+      "coverImageUrlHintEn": "Để trống thì trang tiếng Anh dùng ảnh bìa tiếng Việt.",
       "coverImageAlt": "Mô tả ảnh bìa",
       "seoTitle": "Tiêu đề khi xuất hiện trên Google",
       "seoDescription": "Mô tả khi xuất hiện trên Google",

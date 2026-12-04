@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { buildEmptyForm, buildFormFromItem, canonicalUrlFromSlug, toPayload } from './constants'
+import { normalizeContentItem } from '../../lib/contracts'
 import { createContentSchema, zodErrors } from '../../lib/schemas'
 
 function articleForm(overrides = {}) {
@@ -123,6 +124,35 @@ describe('Content payload — ảnh giữ alt, nội dung xoá được', () => 
     expect(payload.productImage).toEqual({ url: '' })
   })
 
+  it('giữ ảnh bìa tiếng Anh đang lưu, gỡ được, và không đụng tới khi bản nháp cũ chưa có ô này', () => {
+    const form = buildFormFromItem(
+      'ARTICLE',
+      normalizeContentItem({
+        id: 'article-1',
+        slug: 'bai-viet-thu-nghiem',
+        title: 'Bài viết thử nghiệm',
+        translations: {
+          en: {
+            title: 'Test article',
+            coverImage: { url: '/media/articles/cover-en.jpg', alt: 'Rider at night' },
+          },
+        },
+      }),
+    )
+    const withEn = (en) => ({ ...form, translations: { en } })
+    const { coverImageUrl: _url, coverImageAlt: _alt, ...oldDraftEn } = form.translations.en
+
+    expect(toPayload(form, false).translations.en.coverImage).toEqual({
+      url: '/media/articles/cover-en.jpg',
+      alt: 'Rider at night',
+    })
+    expect(
+      toPayload(withEn({ ...form.translations.en, coverImageUrl: '' }), false).translations.en
+        .coverImage,
+    ).toEqual({ url: '' })
+    expect(toPayload(withEn(oldDraftEn), false).translations.en).not.toHaveProperty('coverImage')
+  })
+
   it('không gửi các trường tóm tắt và tên tác giả đã gỡ', () => {
     const payload = toPayload(articleForm(), false)
     expect(payload).not.toHaveProperty('excerpt')
@@ -221,6 +251,18 @@ describe('Content schema — trường bắt buộc và giới hạn ký tự', 
     expect(errors['translations.en.title']).toBe('content.detail.errTitleRequiredEn')
     expect(errors.bodyBlocks).toBe('content.detail.errBodyRequired')
     expect(errors).not.toHaveProperty('translations.en.body')
+  })
+
+  it('chặn ảnh bìa tiếng Anh nằm ngoài kho ảnh', () => {
+    const result = createContentSchema(t, true, 'ARTICLE').safeParse(
+      validForm({
+        translations: { en: { title: 'Test article', coverImageUrl: 'ftp://anh-ngoai/cover.jpg' } },
+      }),
+    )
+
+    expect(zodErrors(result)).toEqual({
+      'translations.en.coverImageUrl': 'content.detail.errCoverImageUrl',
+    })
   })
 
   it('chặn tiêu đề/SEO quá giới hạn ký tự', () => {

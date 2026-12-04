@@ -1193,6 +1193,7 @@ export function createContentSchema(t, _isCreate, _normalizedType) {
                 .string()
                 .max(5000, t('content.detail.errSeoDescriptionTooLong'))
                 .optional(),
+              coverImageUrl: z.string().optional(),
             })
             .optional(),
         })
@@ -1289,6 +1290,14 @@ export function createContentSchema(t, _isCreate, _normalizedType) {
           code: z.ZodIssueCode.custom,
           message: t('content.detail.errCoverImageUrl'),
           path: ['coverImageUrl'],
+        })
+      }
+      const enCoverUrl = data.translations?.en?.coverImageUrl?.trim()
+      if (enCoverUrl && !MEDIA_URL_REGEX.test(enCoverUrl)) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          message: t('content.detail.errCoverImageUrl'),
+          path: ['translations', 'en', 'coverImageUrl'],
         })
       }
       if (data.productImageUrl?.trim() && !MEDIA_URL_REGEX.test(data.productImageUrl.trim())) {

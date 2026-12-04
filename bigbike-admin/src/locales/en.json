@@ -2198,6 +2198,8 @@
       "body": "Body *",
       "coverImageUrl": "Cover image URL",
       "coverImageUrlHint": "Landscape image, e.g. 1200×630px.",
+      "coverImageUrlEn": "English page cover image",
+      "coverImageUrlHintEn": "Leave empty to use the Vietnamese cover on the English page.",
       "coverImageAlt": "Cover image alt",
       "seoTitle": "SEO title",
       "seoDescription": "SEO description",

@@ -67,6 +67,7 @@ import org.springframework.stereotype.Repository;
 import org.springframework.transaction.annotation.Transactional;
 
 import static com.bigbike.bigbike_backend.repository.catalog.JpaCatalogReadSupport.isPresent;
+import static com.bigbike.bigbike_backend.repository.catalog.JpaCatalogReadSupport.localizePictureAlt;
 import static com.bigbike.bigbike_backend.repository.catalog.JpaCatalogReadSupport.pick;
 import static com.bigbike.bigbike_backend.repository.catalog.JpaCatalogReadSupport.resolveDescriptionBlocksForPublic;
 import static com.bigbike.bigbike_backend.repository.catalog.JpaCatalogReadSupport.resolveSizeGuideSectionForPublic;
@@ -366,14 +367,7 @@ public class JpaCatalogReadRepository implements CatalogReadRepository {
                 toBrandSummary(entity.getBrand(), locale),
                 primaryCategory,
                 categories,
-                toImageAsset(
-                        entity.getImageId(),
-                        entity.getImageUrl(),
-                        entity.getImageAlt(),
-                        entity.getImageWidth(),
-                        entity.getImageHeight(),
-                        entity.getImageMimeType()
-                ),
+                toProductImage(entity, locale),
                 List.of(),
                 List.of(),
                 VariantPricing.productPrice(entity),
@@ -432,14 +426,7 @@ public class JpaCatalogReadRepository implements CatalogReadRepository {
                 toBrandSummary(entity.getBrand(), true, locale),
                 primaryCategory,
                 categories,
-                toImageAsset(
-                        entity.getImageId(),
-                        entity.getImageUrl(),
-                        entity.getImageAlt(),
-                        entity.getImageWidth(),
-                        entity.getImageHeight(),
-                        entity.getImageMimeType()
-                ),
+                toProductImage(entity, locale),
                 List.of(),
                 List.of(),
                 VariantPricing.productPrice(entity),
@@ -746,14 +733,7 @@ public class JpaCatalogReadRepository implements CatalogReadRepository {
                 toBrandSummary(entity.getBrand(), publicView, locale),
                 primaryCategory,
                 categories,
-                toImageAsset(
-                        entity.getImageId(),
-                        entity.getImageUrl(),
-                        entity.getImageAlt(),
-                        entity.getImageWidth(),
-                        entity.getImageHeight(),
-                        entity.getImageMimeType()
-                ),
+                toProductImage(entity, locale),
                 toGallery(entity, publicView, locale),
                 toVideos(entity, publicView, locale),
                 VariantPricing.productPrice(entity),
@@ -944,6 +924,17 @@ public class JpaCatalogReadRepository implements CatalogReadRepository {
         );
     }
 
+    private static ImageAsset toProductImage(ProductEntity entity, String locale) {
+        return localizePictureAlt(toImageAsset(
+                entity.getImageId(),
+                entity.getImageUrl(),
+                entity.getImageAlt(),
+                entity.getImageWidth(),
+                entity.getImageHeight(),
+                entity.getImageMimeType()
+        ), locale);
+    }
+
     private List<GalleryMedia> toGallery(ProductEntity entity, boolean publicView, String locale) {
         if (entity.getGallery() == null) {
             return List.of();
@@ -972,15 +963,19 @@ public class JpaCatalogReadRepository implements CatalogReadRepository {
         if (image == null) {
             return null;
         }
-        return GalleryMedia.ofImage(image);
+        return resolveGalleryMedia(GalleryMedia.ofImage(image), publicView, locale);
     }
 
     private static GalleryMedia resolveGalleryMedia(GalleryMedia media, boolean publicView, String locale) {
-        if (media == null || !"video".equals(media.mediaType()) || !publicView) {
+        if (media == null || !publicView) {
             return media;
         }
+        ImageAsset picture = localizePictureAlt(media.image(), locale);
+        if (!"video".equals(media.mediaType())) {
+            return GalleryMedia.ofImage(picture);
+        }
         return GalleryMedia.ofVideo(
-                media.id(), media.image(), media.videoUrl(), media.videoProvider(),
+                media.id(), picture, media.videoUrl(), media.videoProvider(),
                 pick(media.title(), media.titleEn(), locale), null,
                 pick(media.description(), media.descriptionEn(), locale), null,
                 media.durationSeconds(), media.uploadedOn());
@@ -996,7 +991,7 @@ public class JpaCatalogReadRepository implements CatalogReadRepository {
         return entity.getVideos().stream()
                 .map(video -> new VideoAsset(
                         video.id(), video.url(), pick(video.title(), video.titleEn(), locale), null,
-                        video.thumbnail(), video.provider(),
+                        localizePictureAlt(video.thumbnail(), locale), video.provider(),
                         pick(video.description(), video.descriptionEn(), locale), null,
                         video.durationSeconds(), video.uploadedOn()))
                 .toList();
@@ -1148,14 +1143,14 @@ public class JpaCatalogReadRepository implements CatalogReadRepository {
                 options,
                 price,
                 entity.getStockState(),
-                toImageAsset(
+                localizePictureAlt(toImageAsset(
                         entity.getImageId(),
                         entity.getImageUrl(),
                         entity.getImageAlt(),
                         entity.getImageWidth(),
                         entity.getImageHeight(),
                         entity.getImageMimeType()
-                ),
+                ), locale),
                 gallery,
                 entity.isAvailable()
         );

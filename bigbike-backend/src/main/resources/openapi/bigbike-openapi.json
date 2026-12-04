@@ -15010,6 +15010,9 @@
               "seoDescription": {
                 "type": "string",
                 "maxLength": 5000
+              },
+              "coverImage": {
+                "$ref": "#/components/schemas/ImageAsset"
               }
             }
           }

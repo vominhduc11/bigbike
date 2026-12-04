@@ -30,7 +30,7 @@ function articleTitleEn(retry: number) {
 }
 
 function coverFilename(retry: number) {
-  return `E2E_MEDIA_CONTENT_${RUN_ID}${retry ? `_R${retry}` : ''}.svg`
+  return `E2E_MEDIA_CONTENT_${RUN_ID}${retry ? `_R${retry}` : ''}.png`
 }
 
 function sectionCard(page: Page, title: string): Locator {
@@ -81,7 +81,7 @@ async function uploadCoverFromPicker(page: Page, filename: string) {
   }
   await page.setViewportSize({ width: 1440, height: 900 })
 
-  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="630"><title>${filename}</title><rect width="1200" height="630" fill="#ff0c09"/></svg>`
+  const image = await page.screenshot({ clip: { x: 0, y: 0, width: 1200, height: 630 } })
   const [uploadResponse] = await Promise.all([
     page.waitForResponse(
       (candidate) =>
@@ -90,8 +90,8 @@ async function uploadCoverFromPicker(page: Page, filename: string) {
     ),
     dialog.locator('input[type="file"]').setInputFiles({
       name: filename,
-      mimeType: 'image/svg+xml',
-      buffer: Buffer.from(svg),
+      mimeType: 'image/png',
+      buffer: image,
     }),
   ])
   expect(uploadResponse.status(), 'API tải ảnh ngay trong picker bài viết phải trả 201').toBe(201)
@@ -108,10 +108,7 @@ async function uploadCoverFromPicker(page: Page, filename: string) {
   }
 }
 
-async function savePublishStatus(page: Page, articleId: string, status: 'Nháp' | 'Đã xuất bản') {
-  const publishCard = sectionCard(page, 'Hiển thị')
-  await publishCard.getByRole('combobox').click()
-  await page.getByRole('option', { name: status, exact: true }).click()
+async function saveArticle(page: Page, articleId: string) {
   const [response] = await Promise.all([
     page.waitForResponse(
       (candidate) =>
@@ -120,8 +117,19 @@ async function savePublishStatus(page: Page, articleId: string, status: 'Nháp' 
     ),
     page.getByRole('button', { name: 'Lưu thay đổi', exact: true }).click(),
   ])
-  expect(response.status(), `API lưu trạng thái ${status} phải trả 2xx`).toBeLessThan(300)
+  expect(response.status(), 'API lưu bài viết phải trả 2xx').toBeLessThan(300)
   await expect(page.getByText('Cập nhật bài viết thành công.').last()).toBeVisible()
+  return (await response.json())?.data as {
+    coverImage: { url: string }
+    translations: { en: { coverImage: { url: string } | null } }
+  }
+}
+
+async function savePublishStatus(page: Page, articleId: string, status: 'Nháp' | 'Đã xuất bản') {
+  const publishCard = sectionCard(page, 'Hiển thị')
+  await publishCard.getByRole('combobox').click()
+  await page.getByRole('option', { name: status, exact: true }).click()
+  await saveArticle(page, articleId)
 }
 
 async function filterStatus(page: Page, status: 'Nháp' | 'Đã xuất bản' | 'Thùng rác') {
@@ -138,6 +146,12 @@ async function findArticleRow(page: Page, title: string) {
     { timeout: 15_000 },
   )
   return row
+}
+
+// Khôi phục / Xoá vĩnh viễn nằm trong menu "Thao tác" của từng dòng; menuitem tra ở cấp page.
+async function openRowMenu(page: Page, row: Locator) {
+  await row.getByRole('button', { name: 'Thao tác', exact: true }).click()
+  return (name: string) => page.getByRole('menuitem', { name, exact: true })
 }
 
 async function confirmDialog(page: Page, label: string | RegExp) {
@@ -269,9 +283,9 @@ test.describe('content-article lifecycle', () => {
       expect(requestPayload).not.toHaveProperty('authorName')
       expect(requestPayload.translations?.en).not.toHaveProperty('excerpt')
       expect(requestPayload.translations?.en).not.toHaveProperty('authorName')
-      expect(requestPayload.coverImage).toMatchObject({ mimeType: 'image/svg+xml' })
+      expect(requestPayload.coverImage).toMatchObject({ mimeType: 'image/png' })
       expect(requestPayload.coverImage.url).toContain('/media/')
-      expect(requestPayload.coverImage.alt).toContain('E2E_MEDIA_CONTENT_')
+      expect(requestPayload.coverImage.alt).toMatch(/^e2e_media_content_/i)
       expect(requestPayload.featured).toBe(true)
       expect((await response.json())?.data?.featured).toBe(true)
       await expect(adminPage).toHaveURL(/\/admin\/content\/articles\/[^/]+$/, { timeout: 15_000 })
@@ -284,6 +298,35 @@ test.describe('content-article lifecycle', () => {
       expect(draftPreview.article.title).toBe(title)
       expect(draftPreview.article.body).toContain(BODY)
       await draftPreview.panel.getByRole('button', { name: 'Đóng' }).click()
+    })
+
+    await test.step('chọn ảnh bìa riêng cho trang tiếng Anh, xem trước rồi gỡ mà ảnh tiếng Việt giữ nguyên', async () => {
+      const language = adminPage.locator('.lang-switcher')
+      const mediaCard = sectionCard(adminPage, 'Hình ảnh')
+      await language.getByRole('button', { name: 'EN', exact: true }).click()
+      await expect(mediaCard.getByText('Ảnh bìa trang tiếng Anh', { exact: true })).toBeVisible()
+      await uploadCoverFromPicker(adminPage, coverFile.replace('.png', '_EN.png'))
+      const saved = await saveArticle(adminPage, articleId!)
+      const coverUrl = saved.coverImage.url
+      const coverUrlEn = saved.translations.en.coverImage?.url
+      expect(coverUrlEn).toContain('/media/')
+      expect(coverUrlEn).not.toBe(coverUrl)
+
+      const { panel } = await openArticlePreview(adminPage, 'DRAFT')
+      const [previewEn] = await Promise.all([
+        adminPage.waitForResponse((candidate) =>
+          candidate.url().endsWith('/api/v1/admin/content/articles/preview?lang=en'),
+        ),
+        panel.getByRole('button', { name: 'en', exact: true }).click(),
+      ])
+      expect((await previewEn.json())?.data?.coverImage?.url).toBe(coverUrlEn)
+      await panel.getByRole('button', { name: 'Đóng' }).click()
+
+      await mediaCard.getByRole('button', { name: 'Xoá ảnh', exact: true }).click()
+      const cleared = await saveArticle(adminPage, articleId!)
+      expect(cleared.translations.en.coverImage).toBeFalsy()
+      expect(cleared.coverImage.url).toBe(coverUrl)
+      await language.getByRole('button', { name: 'VI', exact: true }).click()
     })
 
     await test.step('kiểm tra form chi tiết ở 1440×900, 768×1024 và 375×812', async () => {
@@ -382,8 +425,8 @@ test.describe('content-article lifecycle', () => {
             new URL(candidate.url()).pathname.endsWith(`/admin/content/article/${articleId}`),
         ),
         (async () => {
-          await adminPage.getByRole('button', { name: 'Đưa vào thùng rác', exact: true }).click()
-          await confirmDialog(adminPage, 'Xác nhận')
+          await adminPage.getByRole('button', { name: 'Đưa vào Thùng rác', exact: true }).click()
+          await confirmDialog(adminPage, 'Chuyển vào Thùng rác')
         })(),
       ])
       expect(response.status(), 'API chuyển Thùng rác phải trả 2xx').toBeLessThan(300)
@@ -392,8 +435,10 @@ test.describe('content-article lifecycle', () => {
       await filterStatus(adminPage, 'Thùng rác')
       const row = await findArticleRow(adminPage, titleEdited)
       await expect(row.getByRole('button', { name: 'Xem', exact: true })).toBeVisible()
-      await expect(row.getByRole('button', { name: 'Khôi phục', exact: true })).toBeVisible()
-      await expect(row.getByRole('button', { name: 'Xóa vĩnh viễn', exact: true })).toBeVisible()
+      const menuItem = await openRowMenu(adminPage, row)
+      await expect(menuItem('Khôi phục')).toBeVisible()
+      await expect(menuItem('Xoá vĩnh viễn')).toBeVisible()
+      await adminPage.keyboard.press('Escape')
     })
 
     await test.step('khôi phục có xác nhận và lưu bài về Nháp', async () => {
@@ -455,8 +500,8 @@ test.describe('content-article lifecycle', () => {
 
     await test.step('đưa lại vào Thùng rác và xóa vĩnh viễn đúng bản ghi test', async () => {
       await navigateSpa(adminPage, `/admin/content/article/${articleId}`)
-      await adminPage.getByRole('button', { name: 'Đưa vào thùng rác', exact: true }).click()
-      await confirmDialog(adminPage, 'Xác nhận')
+      await adminPage.getByRole('button', { name: 'Đưa vào Thùng rác', exact: true }).click()
+      await confirmDialog(adminPage, 'Chuyển vào Thùng rác')
 
       await navigateSpa(adminPage, '/admin/content')
       await filterStatus(adminPage, 'Thùng rác')
@@ -470,8 +515,9 @@ test.describe('content-article lifecycle', () => {
             ),
         ),
         (async () => {
-          await row.getByRole('button', { name: 'Xóa vĩnh viễn', exact: true }).click()
-          await confirmDialog(adminPage, 'Xóa vĩnh viễn')
+          const menuItem = await openRowMenu(adminPage, row)
+          await menuItem('Xoá vĩnh viễn').click()
+          await confirmDialog(adminPage, 'Xoá vĩnh viễn')
         })(),
       ])
       expect(response.status(), 'API xóa vĩnh viễn phải trả 2xx').toBeLessThan(300)

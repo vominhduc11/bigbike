@@ -116,7 +116,11 @@ export function ContentDetailScreen({
     const handle = setTimeout(async () => {
       setPreviewLoading(true)
       try {
-        const article = await previewArticle(toPayload(form, isCreate), previewLang)
+        // Xem trước dựng bài từ đầu nên gửi cả nội dung chưa sửa, khác với khi lưu.
+        const article = await previewArticle(
+          toPayload({ ...form, _initialBodyBlocks: undefined }, isCreate),
+          previewLang,
+        )
         if (!cancelled) {
           setPreviewData(article)
           setPreviewError(null)
@@ -485,6 +489,19 @@ export function ContentDetailScreen({
       if (!previous['translations.en.slug']) return previous
       const next = { ...previous }
       delete next['translations.en.slug']
+      return next
+    })
+  }
+
+  // Mô tả ảnh trong kho viết bằng tiếng Việt nên không chép sang; để trống thì trang tiếng Anh
+  // dùng tiêu đề tiếng Anh (ARTICLE_RULE_012).
+  function handleEnCoverChange(url) {
+    updateTranslation('coverImageUrl', url)
+    updateTranslation('coverImageAlt', '')
+    setValidationErrors((previous) => {
+      if (!previous['translations.en.coverImageUrl']) return previous
+      const next = { ...previous }
+      delete next['translations.en.coverImageUrl']
       return next
     })
   }
@@ -899,22 +916,39 @@ export function ContentDetailScreen({
                 {/* ── Card: Hình ảnh — article gallery / page hero ── */}
                 <DetailSection title={t('content.detail.sectionMedia')}>
                   <div className="grid grid-cols-1 @xl:grid-cols-2 gap-4">
-                    <Field
-                      full
-                      label={t('content.detail.coverImageUrl')}
-                      helper={t('content.detail.coverImageUrlHint')}
-                      error={validationErrors.coverImageUrl || validationErrors.coverImageAlt}
-                    >
-                      <ImageUrlInput
-                        value={form.coverImageUrl}
-                        onChange={(url, media) => updateImageAsset('coverImage', url, media)}
-                        alt={form.coverImageAlt}
-                        onAltChange={(v) => updateField('coverImageAlt', v)}
-                        disabled={isReadOnly}
-                        error={validationErrors.coverImageUrl}
-                        recommend={IMAGE_RECO.cover}
-                      />
-                    </Field>
+                    {isEnLang ? (
+                      <Field
+                        full
+                        label={t('content.detail.coverImageUrlEn')}
+                        helper={t('content.detail.coverImageUrlHintEn')}
+                      >
+                        <ImageUrlInput
+                          value={form.translations?.en?.coverImageUrl ?? ''}
+                          onChange={handleEnCoverChange}
+                          previewUrl={form.translations?.en?.coverImageUrl || form.coverImageUrl}
+                          disabled={isReadOnly}
+                          error={validationErrors['translations.en.coverImageUrl']}
+                          recommend={IMAGE_RECO.cover}
+                        />
+                      </Field>
+                    ) : (
+                      <Field
+                        full
+                        label={t('content.detail.coverImageUrl')}
+                        helper={t('content.detail.coverImageUrlHint')}
+                        error={validationErrors.coverImageUrl || validationErrors.coverImageAlt}
+                      >
+                        <ImageUrlInput
+                          value={form.coverImageUrl}
+                          onChange={(url, media) => updateImageAsset('coverImage', url, media)}
+                          alt={form.coverImageAlt}
+                          onAltChange={(v) => updateField('coverImageAlt', v)}
+                          disabled={isReadOnly}
+                          error={validationErrors.coverImageUrl}
+                          recommend={IMAGE_RECO.cover}
+                        />
+                      </Field>
+                    )}
                     {form.homeExperience && (
                       <Field
                         full

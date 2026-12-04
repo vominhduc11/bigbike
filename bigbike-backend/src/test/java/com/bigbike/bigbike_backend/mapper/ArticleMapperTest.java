@@ -30,6 +30,16 @@ class ArticleMapperTest {
         assertThat(mapper.toDomain(article, "en", false).coverImage().alt()).isEqualTo("English cover");
     }
 
+    @Test
+    void articleProductPictureKeepsItsVietnameseAltOffEnglishPages() {
+        ArticleEntity article = articleWithVietnameseCover();
+        article.setProductImageUrl("/media/product.jpg");
+        article.setProductImageAlt("Ảnh sản phẩm");
+
+        assertThat(mapper.toDomain(article, "en", false).productImage().alt()).isNull();
+        assertThat(mapper.toDomain(article, "vi", false).productImage().alt()).isEqualTo("Ảnh sản phẩm");
+    }
+
     private static ArticleEntity articleWithVietnameseCover() {
         ArticleEntity article = new ArticleEntity();
         article.setTitle("Tiêu đề");

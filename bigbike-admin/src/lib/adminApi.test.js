@@ -108,6 +108,20 @@ describe('mapValidationErrors', () => {
     })
   })
 
+  it('đưa lỗi ảnh bìa tiếng Anh từ máy chủ về đúng ô trên màn bài viết', () => {
+    const error = new ApiClientError('Validation failed.', 400, 'VALIDATION_ERROR', [
+      {
+        field: 'translations.en.coverImage.url',
+        code: 'INVALID_VALUE',
+        message: 'Ảnh không hợp lệ.',
+      },
+    ])
+
+    expect(mapValidationErrors(error)).toEqual({
+      'translations.en.coverImageUrl': 'Ảnh không hợp lệ.',
+    })
+  })
+
   it('giải thích rõ cấu hình kiểu chuyển hướng cũ không còn được hỗ trợ', () => {
     const error = new ApiClientError('Validation failed.', 400, 'VALIDATION_ERROR', [
       {

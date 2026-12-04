@@ -652,6 +652,7 @@ function normalizeContentTranslations(source) {
       body: typeof en.body === 'string' ? en.body : '',
       seoTitle: toTrimmedString(en.seoTitle) || '',
       seoDescription: toTrimmedString(en.seoDescription) || '',
+      coverImage: normalizeImageAsset(en.coverImage),
     },
   }
 }

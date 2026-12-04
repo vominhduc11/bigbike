@@ -47,7 +47,9 @@ public interface ArticleMapper {
                 pick(entity.getTitle(), entity.getTitleEn(), locale),
                 pick(entity.getBody(), entity.getBodyEn(), locale),
                 articleCover(entity, locale),
-                toImageAsset(null, entity.getProductImageUrl(), entity.getProductImageAlt(), null, null, null),
+                // SEO_RULE_019: stored in Vietnamese only; null lets the web use the title.
+                toImageAsset(null, entity.getProductImageUrl(),
+                        "en".equals(locale) ? null : entity.getProductImageAlt(), null, null, null),
                 entity.getPublishStatus(),
                 entity.isFeatured(),
                 entity.isHomeExperience(),
@@ -123,7 +125,8 @@ public interface ArticleMapper {
                         entity.getTitleEn(),
                         entity.getBodyEn(),
                         entity.getSeoTitleEn(),
-                        entity.getSeoDescriptionEn()
+                        entity.getSeoDescriptionEn(),
+                        toImageAsset(null, entity.getCoverImageUrlEn(), entity.getCoverImageAltEn(), null, null, null)
                 )
         );
     }

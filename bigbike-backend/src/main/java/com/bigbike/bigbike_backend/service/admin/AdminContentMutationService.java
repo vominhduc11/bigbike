@@ -36,6 +36,7 @@ import org.springframework.transaction.annotation.Transactional;
 import static com.bigbike.bigbike_backend.service.admin.ContentFieldApplier.addSlugTag;
 import static com.bigbike.bigbike_backend.service.admin.ContentFieldApplier.addTag;
 import static com.bigbike.bigbike_backend.service.admin.ContentFieldApplier.applyCoverImage;
+import static com.bigbike.bigbike_backend.service.admin.ContentFieldApplier.applyCoverImageEn;
 import static com.bigbike.bigbike_backend.service.admin.ContentFieldApplier.applyProductImage;
 import static com.bigbike.bigbike_backend.service.admin.ContentFieldApplier.applySeo;
 import static com.bigbike.bigbike_backend.service.admin.ContentFieldApplier.articleJson;
@@ -298,6 +299,7 @@ public class AdminContentMutationService {
         // object dùng chung phải sống tiếp sau khi bài này bị xóa vĩnh viễn (AUD-004).
         LinkedHashSet<String> candidateUrls = new LinkedHashSet<>();
         if (entity.getCoverImageUrl() != null) candidateUrls.add(entity.getCoverImageUrl());
+        if (entity.getCoverImageUrlEn() != null) candidateUrls.add(entity.getCoverImageUrlEn());
         if (entity.getSeoOgImageUrl() != null) candidateUrls.add(entity.getSeoOgImageUrl());
         if (entity.getBodyBlocks() != null) {
             for (DescriptionBlock block : entity.getBodyBlocks()) {
@@ -451,6 +453,9 @@ public class AdminContentMutationService {
             
             entity.setSeoTitleEn(AdminMutationValidators.trimToNull(en.getSeoTitle()));
             entity.setSeoDescriptionEn(AdminMutationValidators.trimToNull(en.getSeoDescription()));
+            if (en.getCoverImage() != null) {
+                applyCoverImageEn(entity, en.getCoverImage());
+            }
         } else if (create) {
             entity.setSlugEn(null);
             entity.setTitleEn(null);

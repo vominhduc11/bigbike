@@ -597,7 +597,7 @@ Admin detail reads (`AdminContentItem`) của Article bao gồm `bodyBlocks: Des
 **Upsert mutation:**
 - Gửi key `bodyBlocks: [...]` trong `UpsertArticleRequest` → nếu khối thay đổi, server render HTML từ blocks và đồng bộ cả `body_blocks` lẫn `body`; nếu khối không đổi, giữ nguyên byte HTML `body` hiện có khi Lưu. `image.captionHtmlTemplate` là field tùy chọn chỉ cho bài viết, giữ trình bày dòng chú thích cũ khi dòng ấy đã được đưa vào ô caption; renderer chỉ thay `{{caption}}` bằng chữ đã escape và lọc HTML an toàn.
 - Khi quản trị gửi lại bản EN không sửa, giữ nguyên byte `body_en`; chỉ lọc và ghi lại khi chính nội dung EN thay đổi.
-- Màn quản trị bỏ hẳn key `bodyBlocks` khỏi PATCH khi danh sách khối đã lưu không đổi. Nhờ vậy Lưu các thông tin khác không đưa lại khối legacy chưa hợp lệ qua validation/render và không làm mất HTML cũ; khi người dùng sửa khối thì vẫn gửi cả danh sách theo hợp đồng trên.
+- Màn quản trị bỏ hẳn key `bodyBlocks` khỏi PATCH khi danh sách khối đã lưu không đổi (đường xem trước dựng bài từ đầu nên luôn nhận đủ khối). Nhờ vậy Lưu các thông tin khác không đưa lại khối legacy chưa hợp lệ qua validation/render và không làm mất HTML cũ; khi người dùng sửa khối thì vẫn gửi cả danh sách theo hợp đồng trên.
 - Bỏ key `bodyBlocks` và có `body` → patch HTML và tự sinh khối tương ứng; không có cả hai key → giữ nguyên. Không còn giữ khối cũ khi nội dung HTML đã bị thay thế (`ARTICLE_RULE_008`, owner 2026-09-18).
 - Bài viết tối đa 400 khối; thêm subtype `table` có `html` bắt buộc, tối đa 50.000 ký tự, được lọc HTML an toàn khi render. Table chỉ có trong trình soạn bài viết, không thêm vào mô tả sản phẩm.
 - **Tạo mới (`POST`):** nội dung là bắt buộc — chấp nhận **hoặc** `body` **hoặc** `bodyBlocks` non-empty. Gửi `bodyBlocks` mà bỏ `body` vẫn hợp lệ (server tự render `body` từ blocks); chỉ báo lỗi `body REQUIRED` khi thiếu cả hai.
@@ -607,9 +607,15 @@ Status: `CONFIRMED_FROM_CODE` — `UpsertArticleRequest.bodyBlocksPresent`, `Adm
 
 ### Article EN translations on admin read — `translations` (V138/V1037)
 
-Admin detail reads (`AdminContentItem`) của Article bao gồm `translations: { en: {...} } | null` — bản dịch tiếng Anh để form admin nạp lại tab EN. `null` trên list reads; non-null trên detail reads (`GET /api/v1/admin/content/{type}/{id}`). Shape `en`: `title`, `body`, `seoTitle`, `seoDescription`. **Public read không trả khối `translations`, không có `authorName` và không có trường tóm tắt**; web tự rút đoạn giới thiệu/SEO fallback từ `body` theo `ARTICLE_RULE_010`–`011`. (Page translations không còn — module pages đã gỡ 2026-06-24.)
+Admin detail reads (`AdminContentItem`) của Article bao gồm `translations: { en: {...} } | null` — bản dịch tiếng Anh để form admin nạp lại tab EN. `null` trên list reads; non-null trên detail reads (`GET /api/v1/admin/content/{type}/{id}`). Shape `en`: `title`, `body`, `seoTitle`, `seoDescription`, `coverImage: ImageAsset | null`. **Public read không trả khối `translations`, không có `authorName` và không có trường tóm tắt**; web tự rút đoạn giới thiệu/SEO fallback từ `body` theo `ARTICLE_RULE_010`–`011`. (Page translations không còn — module pages đã gỡ 2026-06-24.)
 
-Status: `CONFIRMED_FROM_CODE` — `AdminContentItem.translations` (kiểu `ArticleTranslations`, serialize thẳng `{ en: {...} }`), `AdminContentReadService.fromArticle`, `ContentFieldApplier.toAdminContentItem`. Xem [DATA_CONTRACT.md](DATA_CONTRACT.md) §"Article bilingual content (V138)".
+**Ảnh bìa tiếng Anh — `translations.en.coverImage`** (`ARTICLE_RULE_012`). `POST`/`PATCH /api/v1/admin/content/articles` và đường xem trước nhận `{ url, alt }`:
+- Bỏ khóa hoặc gửi `null`: giữ nguyên ảnh đang lưu, để màn quản trị mở từ trước bản cập nhật không xóa mất ảnh.
+- `{ "url": "" }`: gỡ ảnh và ALT, trang tiếng Anh dùng lại ảnh bìa chung.
+- `url` mới phải thuộc kho ảnh BigBike theo `MEDIA_RULE_002`. URL đang lưu được giữ nguyên. Sai trả `400 VALIDATION_ERROR` ở `translations.en.coverImage.url`.
+- Lần ghi có `url` thay luôn ALT. Không gửi `alt` thì ALT thành `null` và web dùng tiêu đề tiếng Anh (`SEO_RULE_019`). Không lưu kích thước riêng.
+
+Status: `CONFIRMED_FROM_CODE` — `AdminContentItem.translations` (kiểu `ArticleTranslations`, serialize thẳng `{ en: {...} }`), `AdminContentReadService.fromArticle`, `ContentFieldApplier.toAdminContentItem`, `ArticleTranslationRequest`, `AdminContentMutationService.applyArticlePatch`. Xem [DATA_CONTRACT.md](DATA_CONTRACT.md) §"Article bilingual content (V138)".
 
 ### Bilingual content — nhập tay, không còn tự động dịch (V312)
 
@@ -1662,6 +1668,10 @@ của next-intl và truyền vào `lang` query. Các trường được dịch: 
 `specStats`, `trustBadges`), `suitabilitySection`, `sizeGuideSection`,
 `faqs[]` (`question`/`answer`), `commitments[]`, và `highlights`. Response public **giữ
 nguyên shape** — không thêm khối `translations`.
+
+**ALT ảnh sản phẩm khi `lang=en`** (`SEO_RULE_019`): `alt` trả `null` ở `image`, `gallery[].image`,
+`variants[].image`, `variants[].gallery[].image` và `videos[].thumbnail`, vì ALT đã lưu là tiếng Việt.
+Web dùng `name` của response làm ALT. `lang=vi`, đường đọc chi tiết và đường ghi của quản trị giữ ALT đã lưu.
 
 `GET /api/v1/products/{idOrSlug}/snapshot` (buy-box giá/tồn/biến thể) cũng nhận
 `lang` = `vi` (mặc định) hoặc `en`. Khi `lang=en`, mỗi phần tử trong `variants[].options[]`

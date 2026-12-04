@@ -140,7 +140,7 @@ public class MediaReferenceService {
 
         collectLike(refs, "SELECT id::text, title FROM articles WHERE seo_og_image_url LIKE ?",
                 suffix, rs -> new MediaReferenceItem("CONTENT_SEO_OG", rs.getString(1), rs.getString(2), "/admin/content/ARTICLE/" + rs.getString(1)));
-        for (String column : new String[] {"product_image_url", "body", "body_en", "body_blocks"}) {
+        for (String column : new String[] {"cover_image_url_en", "product_image_url", "body", "body_en", "body_blocks"}) {
             collectLike(refs, "SELECT id::text, title FROM articles WHERE " + column + "::text LIKE ?",
                     anywhere, rs -> new MediaReferenceItem("CONTENT", rs.getString(1), rs.getString(2), "/admin/content/ARTICLE/" + rs.getString(1)));
         }
@@ -245,8 +245,8 @@ public class MediaReferenceService {
 
         // Other articles (cover + og + body blocks) — the article being deleted is excluded.
         List<String> articleBlobs = jdbc.query(
-                "SELECT COALESCE(cover_image_url,'') || ' ' || COALESCE(seo_og_image_url,'') || ' ' " +
-                "|| COALESCE(body_blocks::text,'') FROM articles WHERE id <> ?",
+                "SELECT COALESCE(cover_image_url,'') || ' ' || COALESCE(cover_image_url_en,'') || ' ' " +
+                "|| COALESCE(seo_og_image_url,'') || ' ' || COALESCE(body_blocks::text,'') FROM articles WHERE id <> ?",
                 (rs, i) -> rs.getString(1), excludeArticleId);
         for (String blob : articleBlobs) {
             if (blob != null && blob.contains(objectKey)) return true;
@@ -310,7 +310,7 @@ public class MediaReferenceService {
                 FROM brands
                 """,
                 """
-                SELECT cover_image_url, product_image_url, seo_og_image_url,
+                SELECT cover_image_url, cover_image_url_en, product_image_url, seo_og_image_url,
                        body, body_en, body_blocks::text,
                        cover_image_id, seo_og_image_id
                 FROM articles

@@ -99,6 +99,13 @@ public class ContentRequestValidator {
                     articleEn.getSeoTitle(), "translations.en.seoTitle", errors);
             AdminMutationValidators.validatePlainSeoText(
                     articleEn.getSeoDescription(), "translations.en.seoDescription", errors);
+            AdminMutationValidators.validateImageAsset(
+                    articleEn.getCoverImage(),
+                    "translations.en.coverImage",
+                    mediaUrlProperties.getPublicBaseUrl(),
+                    current == null ? null : current.getCoverImageUrlEn(),
+                    errors
+            );
         }
 
         if (request.isBodyBlocksPresent() && request.getBodyBlocks() != null) {

@@ -38,5 +38,9 @@ public class ArticleTranslationRequest {
         private String seoTitle;
 
         private String seoDescription;
+
+        /** ARTICLE_RULE_012: null keeps the stored English cover, an empty url removes it. */
+        @Valid
+        private ImageAssetRequest coverImage;
     }
 }

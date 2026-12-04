@@ -39,6 +39,12 @@ final class ContentFieldApplier {
         entity.setCoverImageMimeType(null);
     }
 
+    public static void applyCoverImageEn(ArticleEntity entity, ImageAssetRequest request) {
+        String url = AdminMutationValidators.trimToNull(request.getUrl());
+        entity.setCoverImageUrlEn(url);
+        entity.setCoverImageAltEn(url == null ? null : AdminMutationValidators.trimToNull(request.getAlt()));
+    }
+
     public static void applyProductImage(ArticleEntity entity, ImageAssetRequest request) {
         entity.setProductImageUrl(AdminMutationValidators.trimToNull(request.getUrl()));
         entity.setProductImageAlt(AdminMutationValidators.trimToNull(request.getAlt()));

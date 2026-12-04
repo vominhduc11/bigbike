@@ -1,6 +1,6 @@
 # Data Contract
 
-SEO_RULE_017. `articles.cover_image_url_en` và `cover_image_alt_en` là ảnh bìa tiếng Anh tùy chọn cho bài đã biên tập, dùng ảnh có sẵn trong kho BigBike. API công khai trả ảnh đã chọn theo ngôn ngữ qua trường `coverImage` hiện có. Các cột ảnh gốc vẫn là nguồn hiển thị ở VI và khi chưa có ảnh bìa EN. Khi đọc EN, `coverImage.alt` chỉ lấy từ `cover_image_alt_en`; cột này trống thì trả `null` để web dùng tiêu đề bài (`SEO_RULE_019`).
+SEO_RULE_017. `articles.cover_image_url_en` và `cover_image_alt_en` là ảnh bìa tiếng Anh tùy chọn cho bài đã biên tập, dùng ảnh có sẵn trong kho BigBike. API công khai trả ảnh đã chọn theo ngôn ngữ qua trường `coverImage` hiện có. Nhân viên chọn ảnh này trong màn sửa bài viết (`ARTICLE_RULE_012`). Các cột ảnh gốc vẫn là nguồn hiển thị ở VI và khi chưa có ảnh bìa EN. Khi đọc EN, `coverImage.alt` chỉ lấy từ `cover_image_alt_en`; cột này trống thì trả `null` để web dùng tiêu đề bài (`SEO_RULE_019`).
 
 Theo `SEO_RULE_018`, V1101 dùng các trường hiện có để cập nhật bản EN của bài `quan-ao-bao-ho-xe-may`. Migration chỉ cập nhật phiên bản nội dung đã đối chiếu và giữ nguyên dữ liệu VI.
 ## Canonical Data Notes
@@ -1479,7 +1479,8 @@ gỡ bỏ tính năng tự động dịch VI→EN (Gemini), cột này (và `EnO
 (`translations.overrides` không còn tồn tại trong response). Tiếng Anh nay **nhập tay 100%**; xem
 `BUSINESS_RULES.md` `TRANSLATION_RULE_001/002` cho quy tắc field nào bắt buộc EN.
 
-**Không dịch:** alt ảnh, tên video, tên biến thể, `seo_canonical_url`.
+**Không dịch:** alt ảnh, tên video, tên biến thể, `seo_canonical_url`. ALT ảnh sản phẩm chỉ lưu bản tiếng Việt;
+đọc công khai bằng `lang=en` trả `alt: null` để web dùng tên tiếng Anh của sản phẩm (`SEO_RULE_019`).
 
 **Admin list reads:** danh sách admin (product/category/brand/content) nay cũng
 resolve **trường hiển thị** (`name` / `title`) theo `lang` qua cùng cơ chế
@@ -1758,6 +1759,10 @@ Bản tiếng Anh lưu trên các cột `_en` nullable cùng dòng trong bảng 
 | `body` | `body_en` | `TEXT` |
 | `seo_title` | `seo_title_en` | `VARCHAR(255)` |
 | `seo_description` | `seo_description_en` | `TEXT` |
+| `cover_image_url` | `cover_image_url_en` | `TEXT` |
+| `cover_image_alt` | `cover_image_alt_en` | `VARCHAR(255)` |
+
+Hai cột ảnh bìa tiếng Anh có từ V1098, ghi qua `translations.en.coverImage` (`ARTICLE_RULE_012`). Kho ảnh tính `cover_image_url_en` là nơi đang dùng ảnh, cùng cách với `cover_image_url`. ALT tiếng Anh trống thì web dùng tiêu đề, không lùi về ALT tiếng Việt.
 
 Fallback: giống `PRODUCT_RULE_002` — mỗi trường nội dung lùi về VI khi EN bị null/blank (`title`, `body`, `seo_title`, `seo_description`). Bài viết không còn cột tóm tắt hoặc tên tác giả; đoạn giới thiệu trên thẻ và mô tả SEO fallback được rút từ đầu `body` ở lớp đọc web theo `ARTICLE_RULE_010`–`011`. Xem `ARTICLE_RULE_001/002/007/010/011`.
 
@@ -1771,6 +1776,8 @@ không hợp lệ hoặc không biểu diễn được bằng JSONB (NUL, số v
 Đây là hoàn tất quy tắc gỡ trường bài viết đã có, không phải đổi audit của module khác.
 
 **Slug tiếng Anh (`slug_en`, V216):** xem mục **"English URL slug"** bên trên — `slug` tiếng Việt là canonical, `slug_en` là URL tiếng Anh tùy chọn (không sinh redirect).
+
+**Sửa `slug` của ba bài nhập từ WordPress (V1104, `ARTICLE_RULE_003`):** `wp-art-8110`, `wp-art-10300` và `wp-art-8083` có `slug` còn mã dấu tiếng Việt nên web từ chối mở. Migration chỉ đổi dòng đang giữ đúng `slug` cũ và bỏ qua khi `slug` mới đã thuộc bài khác. Bảng `redirects` nhận mọi dạng địa chỉ cũ đã biết của từng bài, gồm dạng mã hóa một lần, hai lần, chữ hoa và đuôi `.html`. Luật cũ trỏ tới địa chỉ hỏng được đổi sang địa chỉ mới để vẫn ra đúng một bước.
 
 Status: `CONFIRMED_FROM_CODE` — `ArticleEntity`, `ArticleTranslations` domain record, migration `V138`.
 

@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { render, screen, waitFor, within } from '@testing-library/react'
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { ContentDetailScreen } from './ContentDetailScreen'
@@ -317,6 +317,58 @@ describe('ContentDetailScreen', () => {
 
     expect(screen.getByText(/\/news\/article\/$/)).toBeInTheDocument()
     expect(screen.getByText('Article')).toBeInTheDocument()
+  })
+
+  it('xem trước bài đã lưu gửi đủ nội dung dù chưa sửa khối nào', async () => {
+    const user = userEvent.setup()
+    const bodyBlocks = [{ type: 'paragraph', html: '<p>Nội dung đã lưu</p>' }]
+    mocks.fetchContentDetail.mockResolvedValue({ item: { ...baseArticle, bodyBlocks } })
+    renderScreen()
+
+    await user.click(await screen.findByRole('button', { name: 'content.detail.preview.open' }))
+
+    await waitFor(() => {
+      expect(mocks.previewArticle).toHaveBeenCalledWith(
+        expect.objectContaining({ bodyBlocks }),
+        'vi',
+      )
+    })
+  })
+
+  it('chọn ảnh bìa riêng cho trang tiếng Anh mà không đổi ảnh bìa tiếng Việt', async () => {
+    const user = userEvent.setup()
+    mocks.contentLang = 'en'
+    mocks.fetchContentDetail.mockResolvedValue({
+      item: {
+        ...baseArticle,
+        coverImage: { url: '/media/articles/cover-vi.jpg', alt: 'Ảnh bìa tiếng Việt' },
+        translations: {
+          en: {
+            ...baseArticle.translations.en,
+            coverImage: { url: '/media/articles/cover-en.jpg', alt: 'Old English picture' },
+          },
+        },
+      },
+    })
+    renderScreen()
+
+    const cover = await screen.findByLabelText('content.detail.coverImageUrlEn')
+    expect(cover).toHaveValue('/media/articles/cover-en.jpg')
+    expect(screen.queryByLabelText('content.detail.coverImageUrl')).not.toBeInTheDocument()
+
+    fireEvent.change(cover, { target: { value: '/media/articles/cover-en-moi.jpg' } })
+    await user.click(screen.getByRole('button', { name: 'content.detail.saveBtn' }))
+
+    await waitFor(() => expect(mocks.updateContent).toHaveBeenCalled())
+    const payload = mocks.updateContent.mock.calls[0][2]
+    expect(payload.translations.en.coverImage).toEqual({
+      url: '/media/articles/cover-en-moi.jpg',
+      alt: null,
+    })
+    expect(payload.coverImage).toMatchObject({
+      url: '/media/articles/cover-vi.jpg',
+      alt: 'Ảnh bìa tiếng Việt',
+    })
   })
 
   it('bài trong Thùng rác chỉ cho khôi phục và lưu về Nháp sau xác nhận', async () => {

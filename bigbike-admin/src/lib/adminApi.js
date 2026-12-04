@@ -469,6 +469,7 @@ export function mapValidationErrors(error, translate, context = {}) {
     'seo.ogImage.url': 'seoOgImageUrl',
     'seo.ogImage.alt': 'seoOgImageAlt',
     'image.url': 'imageUrl',
+    'translations.en.coverImage.url': 'translations.en.coverImageUrl',
   }
 
   return error.details.reduce((acc, detail) => {

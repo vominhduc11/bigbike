@@ -41,7 +41,7 @@ export function canonicalUrlFromSlug(slug) {
 export const SECTION_FIELD_PREFIXES = {
   basic: ['title', 'slug', 'translations.en.title', 'translations.en.slug'],
   body: ['body', 'bodyBlocks', 'translations.en.body'],
-  media: ['coverImageUrl'],
+  media: ['coverImageUrl', 'translations.en.coverImageUrl'],
   seo: [
     'seoTitle',
     'seoDescription',
@@ -127,6 +127,8 @@ export function buildEmptyForm(contentType) {
         body: '',
         seoTitle: '',
         seoDescription: '',
+        coverImageUrl: '',
+        coverImageAlt: '',
       },
     },
   }
@@ -177,6 +179,9 @@ export function buildFormFromItem(contentType, item) {
         body: item.translations?.en?.body || '',
         seoTitle: item.translations?.en?.seoTitle || '',
         seoDescription: item.translations?.en?.seoDescription || '',
+        coverImageUrl:
+          item.translations?.en?.coverImage?.rawUrl || item.translations?.en?.coverImage?.url || '',
+        coverImageAlt: item.translations?.en?.coverImage?.alt || '',
       },
     },
   }
@@ -325,6 +330,14 @@ export function toPayload(form, _isCreate) {
       seoTitle: form.translations?.en?.seoTitle?.trim() || null,
       seoDescription: form.translations?.en?.seoDescription?.trim() || null,
     },
+  }
+
+  // Bản nháp tự lưu từ trước khi có ô này không có khóa: bỏ qua để máy chủ giữ ảnh đang lưu.
+  const enCoverUrl = form.translations?.en?.coverImageUrl?.trim()
+  if (enCoverUrl !== undefined) {
+    payload.translations.en.coverImage = enCoverUrl
+      ? { url: enCoverUrl, alt: form.translations.en.coverImageAlt?.trim() || null }
+      : { url: '' }
   }
 
   return payload
